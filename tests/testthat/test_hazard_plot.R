@@ -398,6 +398,90 @@ test_that("plot.hv_hazard with reference life table adds extra GeomLine layer", 
 })
 
 # ============================================================================
+# hv_hazard: the SAS manuscript style (dashed limits, bars at chosen times)
+# ============================================================================
+
+test_that("plot.hv_hazard(ci_geom = 'line') draws the limits as dashed lines", {
+  dat <- sample_hazard_data(n = 50, seed = 1)
+  p <- plot(hv_hazard(dat, lower_col = "surv_lower", upper_col = "surv_upper"),
+            ci_geom = "line")
+  expect_plot_has_data(p, min_rows = nrow(dat))
+  expect_identical(unname(geom_classes(p)), c("GeomLine", "GeomLine", "GeomLine"))
+  built <- ggplot2::ggplot_build(p)
+  # The two limit layers carry the limit columns, not the estimate.
+  expect_equal(built$data[[1]]$y, dat$surv_lower)
+  expect_equal(built$data[[2]]$y, dat$surv_upper)
+  expect_equal(built$data[[3]]$y, dat$survival)
+  expect_identical(c(p$layers[[1]]$aes_params$linetype, p$layers[[2]]$aes_params$linetype),
+                   c("dashed", "dashed"))
+})
+
+test_that("plot.hv_hazard(ci_geom = 'line') leaves out an undefined limit without warning", {
+  dat <- sample_hazard_data(n = 50, seed = 1)
+  dat$surv_upper[1] <- NA
+  p <- plot(hv_hazard(dat, lower_col = "surv_lower", upper_col = "surv_upper"), ci_geom = "line")
+  # ggplot drops a missing value, and warns, when it draws the layer, not when it builds it.
+  withr::local_pdf(NULL)
+  expect_no_warning(ggplot2::ggplotGrob(p))
+})
+
+test_that("plot.hv_hazard keeps the ribbon by default", {
+  dat <- sample_hazard_data(n = 50, seed = 1)
+  p <- plot(hv_hazard(dat, lower_col = "surv_lower", upper_col = "surv_upper"))
+  expect_identical(unname(geom_classes(p)), c("GeomRibbon", "GeomLine"))
+})
+
+test_that("plot.hv_hazard(ci_geom = 'line') colors each group's limits", {
+  dat <- sample_hazard_data(n = 50, groups = c(A = 1, B = 0.6))
+  p <- plot(hv_hazard(dat, lower_col = "surv_lower", upper_col = "surv_upper", group_col = "group"),
+            ci_geom = "line")
+  expect_plot_has_data(p, min_groups = 2L)
+  expect_false("GeomRibbon" %in% geom_classes(p))
+})
+
+test_that("plot.hv_hazard rejects an unknown ci_geom", {
+  dat <- sample_hazard_data(n = 50, seed = 1)
+  expect_error(plot(hv_hazard(dat), ci_geom = "band"), "should be one of")
+})
+
+test_that("hv_hazard(bars =) draws error bars at the bar times only", {
+  dat  <- sample_hazard_data(n = 50, seed = 1)
+  emp  <- sample_hazard_empirical(n = 50, seed = 1, n_bins = 10)
+  bars <- emp[c(2, 7), ]
+  obj  <- hv_hazard(dat, empirical = emp, emp_lower_col = "lower", emp_upper_col = "upper", bars = bars)
+  expect_identical(obj$tables$bars, bars)
+  p <- plot(obj)
+  expect_plot_has_data(p)
+  err <- which(geom_classes(p) == "GeomErrorbar")
+  # One error-bar layer, from `bars`, not one bar per empirical point.
+  expect_length(err, 1L)
+  built <- ggplot2::ggplot_build(p)$data[[err]]
+  expect_equal(built$x, bars$time)
+  expect_equal(built$ymin, bars$lower)
+  expect_equal(built$ymax, bars$upper)
+})
+
+test_that("hv_hazard(bars =) draws its bars under the step geom too", {
+  dat  <- sample_hazard_data(n = 50, seed = 1)
+  emp  <- sample_hazard_empirical(n = 50, seed = 1, n_bins = 10)
+  p <- plot(hv_hazard(dat, empirical = emp, emp_lower_col = "lower", emp_upper_col = "upper",
+                      emp_geom = "step", bars = emp[3, ]))
+  expect_true(all(c("GeomStep", "GeomErrorbar") %in% geom_classes(p)))
+  err <- which(geom_classes(p) == "GeomErrorbar")
+  expect_equal(ggplot2::ggplot_build(p)$data[[err]]$x, emp$time[3])
+})
+
+test_that("hv_hazard(bars =) needs the limit columns named and present", {
+  dat <- sample_hazard_data(n = 50, seed = 1)
+  emp <- sample_hazard_empirical(n = 50, seed = 1)
+  expect_error(hv_hazard(dat, empirical = emp, bars = emp[1, ]), "emp_lower_col")
+  expect_error(hv_hazard(dat, empirical = emp, emp_lower_col = "lower", emp_upper_col = "upper",
+                         bars = emp[1, c("time", "estimate")]), "lower")
+  expect_error(hv_hazard(dat, empirical = emp, emp_lower_col = "lower", emp_upper_col = "upper",
+                         bars = "not a frame"), "bars")
+})
+
+# ============================================================================
 # hv_hazard — multi-group
 # ============================================================================
 

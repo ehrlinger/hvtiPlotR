@@ -22,7 +22,8 @@ hv_hazard(
   ref_x_col = x_col,
   ref_estimate_col = estimate_col,
   ref_group_col = NULL,
-  curve_data
+  curve_data,
+  bars = NULL
 )
 }
 \arguments{
@@ -74,12 +75,19 @@ Default \code{NULL}.}
 
 \item{curve_data}{Deprecated name of \code{data}; works with a once-per-session
 warning until hvtiPlotR 2.9.0.}
+
+\item{bars}{Optional data frame of error bars drawn at chosen times
+only, as the SAS figures mark them, rather than at every empirical point.
+It uses the empirical column names, \code{emp_x_col}, \code{emp_lower_col},
+\code{emp_upper_col} and \code{emp_group_col}, so the two limit columns must be set.
+When given, the error bars come from \code{bars} alone, under either
+\code{emp_geom}. Stored in \verb{$tables$bars}. Default \code{NULL}.}
 }
 \value{
 An S3 object of class \code{c("hv_hazard", "hv_data")}; call
 \code{plot()} on the result to render (see \code{\link[=plot.hv_hazard]{plot.hv_hazard()}}). The object
 contains: \verb{$data} (curve data frame), \verb{$meta} (all column-name mappings),
-\verb{$tables$empirical}, \verb{$tables$reference}.
+\verb{$tables$empirical}, \verb{$tables$bars}, \verb{$tables$reference}.
 }
 \description{
 Validates and stores pre-computed parametric curve data (and optional
