@@ -27,7 +27,8 @@ hv_hazard(
   ref_x_col = x_col,
   ref_estimate_col = estimate_col,
   ref_group_col = NULL,
-  curve_data
+  curve_data,
+  bars = NULL
 )
 ```
 
@@ -113,6 +114,15 @@ hv_hazard(
   Deprecated name of `data`; works with a once-per-session warning until
   hvtiPlotR 2.9.0.
 
+- bars:
+
+  Optional data frame of error bars drawn at chosen times only, as the
+  SAS figures mark them, rather than at every empirical point. It uses
+  the empirical column names, `emp_x_col`, `emp_lower_col`,
+  `emp_upper_col` and `emp_group_col`, so the two limit columns must be
+  set. When given, the error bars come from `bars` alone, under either
+  `emp_geom`. Stored in `$tables$bars`. Default `NULL`.
+
 ## Value
 
 An S3 object of class `c("hv_hazard", "hv_data")`; call
@@ -120,7 +130,8 @@ An S3 object of class `c("hv_hazard", "hv_data")`; call
 to render (see
 [`plot.hv_hazard()`](https://ehrlinger.github.io/hvtiPlotR/reference/plot.hv_hazard.md)).
 The object contains: `$data` (curve data frame), `$meta` (all
-column-name mappings), `$tables$empirical`, `$tables$reference`.
+column-name mappings), `$tables$empirical`, `$tables$bars`,
+`$tables$reference`.
 
 ## Details
 

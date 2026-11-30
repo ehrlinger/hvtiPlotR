@@ -670,6 +670,9 @@ a strip below it; add draft footnotes on screen during analysis.
 - [`hv_legend_inside()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_legend_inside.md)
   : Place a ggplot legend inside the emptiest panel corner
 
+- [`hv_axes_origin()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_axes_origin.md)
+  : Draw a plot's axes crossing at the origin
+
 - [`hv_ph_location()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_ph_location.md)
   :
 

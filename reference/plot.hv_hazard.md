@@ -22,7 +22,8 @@ plot(
   point_shape = 1L,
   errorbar_width = 0.25,
   ...,
-  line_width
+  line_width,
+  ci_geom = c("ribbon", "line")
 )
 ```
 
@@ -55,7 +56,9 @@ plot(
 
 - errorbar_width:
 
-  Width of error bars on empirical points. Default `0.25`.
+  Width of error bars on empirical points, or on the `bars` given to
+  [`hv_hazard()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_hazard.md).
+  Default `0.25`.
 
 - ...:
 
@@ -65,6 +68,13 @@ plot(
 
   Deprecated name of `linewidth`; works with a once-per-session warning
   until hvtiPlotR 2.9.0.
+
+- ci_geom:
+
+  How the confidence limits are drawn: `"ribbon"` (default, a shaded
+  band) or `"line"`, the lower and upper limits as dashed lines, as the
+  SAS manuscript figures draw them. `ci_alpha` applies to the ribbon
+  only.
 
 ## Value
 
