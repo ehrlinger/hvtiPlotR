@@ -1432,6 +1432,12 @@ nnt_plot <- function(data,
 #' @param emp_group_col  Group column in `empirical`. Defaults to `group_col`.
 #' @param emp_geom       Geom used for the empirical overlay: `"point"`
 #'   (default, open circles) or `"step"` (Kaplan-Meier step function).
+#' @param bars           Optional data frame of error bars drawn at chosen times
+#'   only, as the SAS figures mark them, rather than at every empirical point.
+#'   It uses the empirical column names, `emp_x_col`, `emp_lower_col`,
+#'   `emp_upper_col` and `emp_group_col`, so the two limit columns must be set.
+#'   When given, the error bars come from `bars` alone, under either
+#'   `emp_geom`. Stored in `$tables$bars`. Default `NULL`.
 #' @param reference      Optional data frame of population life-table curves
 #'   (SAS `smatched` dataset). Stored in `$tables$reference`. Default `NULL`.
 #' @param ref_x_col      x column in `reference`. Defaults to `x_col`.
@@ -1442,7 +1448,7 @@ nnt_plot <- function(data,
 #' @return An S3 object of class `c("hv_hazard", "hv_data")`; call
 #'   `plot()` on the result to render (see [plot.hv_hazard()]). The object
 #'   contains: `$data` (curve data frame), `$meta` (all column-name mappings),
-#'   `$tables$empirical`, `$tables$reference`.
+#'   `$tables$empirical`, `$tables$bars`, `$tables$reference`.
 #'
 #' @seealso Worked recipe with rendered output:
 #'   \url{https://ehrlinger.github.io/hvtiGraphics/hazard.html}.
@@ -1529,7 +1535,8 @@ hv_hazard <- function(data,
                         ref_x_col        = x_col,
                         ref_estimate_col = estimate_col,
                         ref_group_col    = NULL,
-                        curve_data) {
+                        curve_data,
+                        bars             = NULL) {
   curve_data <- .hv_rename_arg("hv_hazard", "curve_data", "data",
                                missing(curve_data), missing(data), curve_data, data)
   .check_band_pair(lower_col, upper_col, "hv_hazard")
@@ -1560,6 +1567,16 @@ hv_hazard <- function(data,
       .check_col(reference, col, "reference")
   }
 
+  # --- Validate bars --------------------------------------------------------
+  # The bars share the empirical column names, so the limits must be named.
+  if (!is.null(bars)) {
+    .check_df(bars, "bars")
+    if (is.null(emp_lower_col) || is.null(emp_upper_col))
+      stop("`bars` needs `emp_lower_col` and `emp_upper_col` to name its limits.", call. = FALSE)
+    .check_cols(bars, c(emp_x_col, emp_lower_col, emp_upper_col), "bars")
+    .check_col(bars, emp_group_col, "bars")
+  }
+
   new_hv_data(
     data = as.data.frame(curve_data),
     meta = list(
@@ -1582,6 +1599,7 @@ hv_hazard <- function(data,
     ),
     tables = list(
       empirical = empirical,
+      bars      = bars,
       reference = reference
     ),
     subclass = "hv_hazard"
@@ -1608,6 +1626,8 @@ print.hv_hazard <- function(x, ...) {
               nrow(x$data), ncol(x$data)))
   if (!is.null(x$tables$empirical))
     cat(sprintf("  $empirical  : %d rows\n", nrow(x$tables$empirical)))
+  if (!is.null(x$tables$bars))
+    cat(sprintf("  $bars       : %d rows\n", nrow(x$tables$bars)))
   if (!is.null(x$tables$reference))
     cat(sprintf("  $reference  : %d rows\n", nrow(x$tables$reference)))
   invisible(x)
@@ -1622,6 +1642,10 @@ print.hv_hazard <- function(x, ...) {
 #'
 #' @param x             An `hv_hazard` object from [hv_hazard()].
 #' @param ci_alpha      Transparency of the CI ribbon. Default `0.20`.
+#' @param ci_geom       How the confidence limits are drawn: `"ribbon"`
+#'   (default, a shaded band) or `"line"`, the lower and upper limits as
+#'   dashed lines, as the SAS manuscript figures draw them. `ci_alpha`
+#'   applies to the ribbon only.
 #' @param linewidth     Width of the parametric curve line. Default `1.0`.
 #' @param line_width Deprecated name of `linewidth`; works with a once-per-session
 #'   warning until hvtiPlotR 2.9.0.
@@ -1630,8 +1654,8 @@ print.hv_hazard <- function(x, ...) {
 #'   `emp_geom = "point"` was set in [hv_hazard()]). Default `2.0`.
 #' @param point_shape   Shape code for empirical points (`1` = open circle,
 #'   `0` = open square). Default `1`.
-#' @param errorbar_width Width of error bars on empirical points. Default
-#'   `0.25`.
+#' @param errorbar_width Width of error bars on empirical points, or on the
+#'   `bars` given to [hv_hazard()]. Default `0.25`.
 #' @param ...           Ignored; present for S3 consistency.
 #'
 #' @return A [ggplot2::ggplot()] object; compose with `+` to add scales,
@@ -1652,9 +1676,11 @@ plot.hv_hazard <- function(x,
                              point_shape    = 1L,
                              errorbar_width = 0.25,
                              ...,
-                             line_width) {
+                             line_width,
+                             ci_geom        = c("ribbon", "line")) {
   line_width <- .hv_rename_arg("plot.hv_hazard", "line_width", "linewidth",
                                missing(line_width), missing(linewidth), line_width, linewidth)
+  ci_geom    <- match.arg(ci_geom)
   m          <- x$meta
   curve_data <- x$data
   empirical  <- x$tables$empirical
@@ -1679,8 +1705,26 @@ plot.hv_hazard <- function(x,
 
   p <- ggplot2::ggplot(curve_data, base_aes)
 
+  # --- CI limits as dashed lines ---------------------------------------------
+  if (ci_geom == "line" && !is.null(lower_col) && !is.null(upper_col)) {
+    for (col in c(lower_col, upper_col)) {
+      lim_aes <- if (!is.null(group_col)) {
+        ggplot2::aes(x = .data[[x_col]], y = .data[[col]],
+                     color = .data[[group_col]], group = .data[[group_col]])
+      } else {
+        ggplot2::aes(x = .data[[x_col]], y = .data[[col]])
+      }
+      p <- p + ggplot2::geom_line(mapping     = lim_aes,
+                                  data        = curve_data,
+                                  linetype    = "dashed",
+                                  linewidth   = line_width * 0.5,
+                                  na.rm       = TRUE,
+                                  inherit.aes = FALSE)
+    }
+  }
+
   # --- CI ribbon ------------------------------------------------------------
-  if (!is.null(lower_col) && !is.null(upper_col)) {
+  if (ci_geom == "ribbon" && !is.null(lower_col) && !is.null(upper_col)) {
     if (!is.null(group_col)) {
       rib_aes <- ggplot2::aes(x     = .data[[x_col]],
                               ymin  = .data[[lower_col]],
@@ -1759,8 +1803,8 @@ plot.hv_hazard <- function(x,
                                    inherit.aes = FALSE)
     }
 
-    # --- Error bars (point geom only) -----------------------------------------
-    if (emp_geom == "point" &&
+    # --- Error bars (point geom only; `bars` replaces them) -------------------
+    if (emp_geom == "point" && is.null(x$tables$bars) &&
         !is.null(emp_lower_col) && !is.null(emp_upper_col)) {
       if (!is.null(emp_group_col)) {
         err_aes <- ggplot2::aes(x      = .data[[emp_x_col]],
@@ -1779,6 +1823,22 @@ plot.hv_hazard <- function(x,
                                       width       = errorbar_width,
                                       inherit.aes = FALSE)
     }
+  }
+
+  # --- Error bars at chosen times --------------------------------------------
+  bars <- x$tables$bars
+  if (!is.null(bars)) {
+    bar_aes <- if (!is.null(m$emp_group_col)) {
+      ggplot2::aes(x = .data[[m$emp_x_col]], ymin = .data[[m$emp_lower_col]],
+                   ymax = .data[[m$emp_upper_col]], color = .data[[m$emp_group_col]])
+    } else {
+      ggplot2::aes(x = .data[[m$emp_x_col]], ymin = .data[[m$emp_lower_col]],
+                   ymax = .data[[m$emp_upper_col]])
+    }
+    p <- p + ggplot2::geom_errorbar(mapping     = bar_aes,
+                                    data        = bars,
+                                    width       = errorbar_width,
+                                    inherit.aes = FALSE)
   }
 
   p

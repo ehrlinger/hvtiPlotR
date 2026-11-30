@@ -12,7 +12,8 @@
   point_shape = 1L,
   errorbar_width = 0.25,
   ...,
-  line_width
+  line_width,
+  ci_geom = c("ribbon", "line")
 )
 }
 \arguments{
@@ -28,13 +29,18 @@
 \item{point_shape}{Shape code for empirical points (\code{1} = open circle,
 \code{0} = open square). Default \code{1}.}
 
-\item{errorbar_width}{Width of error bars on empirical points. Default
-\code{0.25}.}
+\item{errorbar_width}{Width of error bars on empirical points, or on the
+\code{bars} given to \code{\link[=hv_hazard]{hv_hazard()}}. Default \code{0.25}.}
 
 \item{...}{Ignored; present for S3 consistency.}
 
 \item{line_width}{Deprecated name of \code{linewidth}; works with a once-per-session
 warning until hvtiPlotR 2.9.0.}
+
+\item{ci_geom}{How the confidence limits are drawn: \code{"ribbon"}
+(default, a shaded band) or \code{"line"}, the lower and upper limits as
+dashed lines, as the SAS manuscript figures draw them. \code{ci_alpha}
+applies to the ribbon only.}
 }
 \value{
 A \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}} object; compose with \code{+} to add scales,
