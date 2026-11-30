@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">hvtiPlotR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.8.24</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.8.25</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,6 +53,14 @@
       <small>Source: <a href="https://github.com/ehrlinger/hvtiPlotR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.8.25" id="hvtiplotr-2825">hvtiPlotR 2.8.25<a class="anchor" aria-label="anchor" href="#hvtiplotr-2825"></a></h2>
+<ul><li>
+<code><a href="../reference/plot.hv_hazard.html">plot.hv_hazard()</a></code> gains <code>ci_geom</code>. <code>"line"</code> draws the confidence limits as dashed lines, as the SAS manuscript figures do; the default <code>"ribbon"</code> is unchanged.</li>
+<li>
+<code><a href="../reference/hv_hazard.html">hv_hazard()</a></code> gains <code>bars</code>, a table of error bars drawn at chosen times only, the “locate the confidence bands” times of the SAS figures. It reads the empirical column names, and draws under either <code>emp_geom</code>, steps included.</li>
+<li>New <code><a href="../reference/hv_axes_origin.html">hv_axes_origin()</a></code> finishes a figure with axes that cross at (0, 0): no padding past the limits, axis lines drawn over <code><a href="../reference/hvtiPlotR-themes.html">theme_hv_manuscript()</a></code>, which blanks them, and no clipping at the panel edge.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.8.24" id="hvtiplotr-2824">hvtiPlotR 2.8.24<a class="anchor" aria-label="anchor" href="#hvtiplotr-2824"></a></h2>
 <ul><li>
