@@ -8,7 +8,15 @@ formula interface.
 ## Usage
 
 ``` r
-km_fit(data, time_col, event_col, group_col, conf_level, method)
+km_fit(
+  data,
+  time_col,
+  event_col,
+  group_col,
+  conf_level,
+  method,
+  weights = NULL
+)
 ```
 
 ## Arguments
@@ -41,6 +49,12 @@ km_fit(data, time_col, event_col, group_col, conf_level, method)
   SAS `%nelsont`). "Log" is on the survival scale: the interval for
   \\\log S(t) = -H(t)\\ is symmetric, so it is a plain Wald interval on
   \\H(t)\\, not one on \\\log H(t)\\.
+
+- weights:
+
+  Optional numeric vector of case weights, one per row of `data`, or
+  `NULL`. When given, the fit uses robust standard errors, since
+  weighted counts are not counts.
 
 ## Value
 

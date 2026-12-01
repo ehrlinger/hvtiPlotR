@@ -82,7 +82,8 @@ labels, and <code><a href="hvtiPlotR-themes.html">theme_hv_manuscript</a></code>
 <span>  group_col <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kaplan-meier"</span>, <span class="st">"nelson-aalen"</span><span class="op">)</span>,</span>
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
-<span>  report_times <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">15</span>, <span class="fl">20</span>, <span class="fl">25</span><span class="op">)</span></span>
+<span>  report_times <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">15</span>, <span class="fl">20</span>, <span class="fl">25</span><span class="op">)</span>,</span>
+<span>  weights_col <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -127,6 +128,15 @@ when \(S(t)\) approaches zero).</p></dd>
 estimates and numbers-at-risk are tabulated.
 Default <code>c(1, 5, 10, 15, 20, 25)</code>.</p></dd>
 
+
+<dt id="arg-weights-col">weights_col<a class="anchor" aria-label="anchor" href="#arg-weights-col"></a></dt>
+<dd><p>Optional name of a numeric column of non-negative case
+weights, such as inverse-probability-of-treatment weights. <code>NULL</code>
+(default) fits the unweighted estimate. When set, the curve is
+<code>survival::survfit(..., weights = , robust = TRUE)</code>: robust
+standard errors, because weighted counts are not counts. See the
+<strong>Weights</strong> section for what the tables show.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -148,9 +158,10 @@ formula \(\Delta t (3 S(t) - S(t_{prev})) / 2\) understates it.</p></dd>
 
 <dt><code>$meta</code></dt>
 <dd><p>Named list: <code>time_col</code>, <code>event_col</code>,
-<code>group_col</code>, <code>method</code>, <code>conf_level</code>,
+<code>group_col</code>, <code>weights_col</code>, <code>method</code>, <code>conf_level</code>,
 <code>report_times</code>, <code>n_obs</code> (the <em>analyzed</em> cohort),
-<code>n_input</code>, <code>n_excluded</code>, <code>n_events</code>.</p></dd>
+<code>n_input</code>, <code>n_excluded</code>, <code>n_zero_weight</code> (rows left
+out for a zero weight; always 0 when unweighted), <code>n_events</code>.</p></dd>
 
 <dt><code>$tables</code></dt>
 <dd><p>Named list with two data frames:
@@ -170,7 +181,29 @@ equal to the exact report time, and
 fitting, with a warning naming the columns responsible.  <code>$meta$n_obs</code>
 and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> report the <em>analyzed</em> cohort, alongside
 <code>n_input</code> and <code>n_excluded</code>, so the reported N always matches the
-cohort the estimates describe.</p>
+cohort the estimates describe. With <code>weights_col</code> set, a row with a
+missing weight is excluded and counted the same way.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="weights">Weights<a class="anchor" aria-label="anchor" href="#weights"></a></h2>
+
+
+<p>A row with a weight of zero is outside the weighted cohort, so it is left
+out before fitting and counted in <code>$meta$n_zero_weight</code>; it is not in
+the curve, the at-risk table or <code>$meta$n_obs</code>. This is what keeps the
+curve from running past the last positively weighted observation. A fit, or
+a stratum of <code>group_col</code>, with no positive weight at all is an error,
+since there is no weighted estimate to draw.</p>
+<p>A weighted fit changes the estimate, not the head count. <code>surv</code>,
+<code>lower</code> and <code>upper</code> are the weighted estimate and its robust
+interval, and <code>n.risk</code>, <code>n.event</code> and <code>n.censor</code> in
+<code>$data</code> are <em>weighted</em> sums, so they need not be whole numbers.
+<code>n.event</code> in <code>$tables$report</code> is weighted for the same reason.
+The numbers at risk in <code>$tables$risk</code>, and so the <code>n.risk</code>
+column of <code>$tables$report</code> and the table <code><a href="hv_atrisk.html">hv_atrisk</a></code>
+draws, stay <em>unweighted</em>: the patients still under observation, which
+is what a reader of an at-risk table expects. <code>$meta$n_obs</code> and
+<code>$meta$n_events</code> are unweighted counts too.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -252,6 +285,22 @@ cohort the estimates describe.</p>
 <span class="r-in"><span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Years after Operation"</span>, y <span class="op">=</span> <span class="st">"Survival (%)"</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="hvtiPlotR-themes.html">theme_hv_poster</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="hv_survival-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Weighted (e.g. IPTW) Kaplan-Meier with robust standard errors</span></span></span>
+<span class="r-in"><span><span class="va">dta_s</span><span class="op">$</span><span class="va">wt</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dta_s</span><span class="op">)</span>, <span class="fl">0.5</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">km_w</span> <span class="op">&lt;-</span> <span class="fu">hv_survival</span><span class="op">(</span><span class="va">dta_s</span>, group_col <span class="op">=</span> <span class="st">"valve_type"</span>, weights_col <span class="op">=</span> <span class="st">"wt"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">km_w</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;hv_survival&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Method      : kaplan-meier</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Time col    : iv_dead</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Event col   : dead</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Group col   : valve_type</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Weights col : wt (robust SE)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   N obs       : 500  (events: 341, 68.2%)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Conf level  : 95%</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Report times: 1, 5, 10, 15, 20, 25</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   $data       : 345 rows × 16 cols</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   $tables     : risk, report</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Other plot types</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">km</span>, type <span class="op">=</span> <span class="st">"cumhaz"</span><span class="op">)</span> <span class="op">+</span></span></span>

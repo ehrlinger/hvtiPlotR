@@ -19,7 +19,8 @@ hv_survival(
   group_col = NULL,
   method = c("kaplan-meier", "nelson-aalen"),
   conf_level = 0.95,
-  report_times = c(1, 5, 10, 15, 20, 25)
+  report_times = c(1, 5, 10, 15, 20, 25),
+  weights_col = NULL
 )
 ```
 
@@ -60,6 +61,15 @@ hv_survival(
   Numeric vector of time points at which survival estimates and
   numbers-at-risk are tabulated. Default `c(1, 5, 10, 15, 20, 25)`.
 
+- weights_col:
+
+  Optional name of a numeric column of non-negative case weights, such
+  as inverse-probability-of-treatment weights. `NULL` (default) fits the
+  unweighted estimate. When set, the curve is
+  `survival::survfit(..., weights = , robust = TRUE)`: robust standard
+  errors, because weighted counts are not counts. See the **Weights**
+  section for what the tables show.
+
 ## Value
 
 An object of class `c("hv_survival", "hv_data")` (a list); call
@@ -83,9 +93,10 @@ The list has three elements:
 
 - `$meta`:
 
-  Named list: `time_col`, `event_col`, `group_col`, `method`,
-  `conf_level`, `report_times`, `n_obs` (the *analyzed* cohort),
-  `n_input`, `n_excluded`, `n_events`.
+  Named list: `time_col`, `event_col`, `group_col`, `weights_col`,
+  `method`, `conf_level`, `report_times`, `n_obs` (the *analyzed*
+  cohort), `n_input`, `n_excluded`, `n_zero_weight` (rows left out for a
+  zero weight; always 0 when unweighted), `n_events`.
 
 - `$tables`:
 
@@ -101,7 +112,28 @@ Rows with a missing time, event, or grouping value are excluded before
 fitting, with a warning naming the columns responsible. `$meta$n_obs`
 and [`print()`](https://rdrr.io/r/base/print.html) report the *analyzed*
 cohort, alongside `n_input` and `n_excluded`, so the reported N always
-matches the cohort the estimates describe.
+matches the cohort the estimates describe. With `weights_col` set, a row
+with a missing weight is excluded and counted the same way.
+
+## Weights
+
+A row with a weight of zero is outside the weighted cohort, so it is
+left out before fitting and counted in `$meta$n_zero_weight`; it is not
+in the curve, the at-risk table or `$meta$n_obs`. This is what keeps the
+curve from running past the last positively weighted observation. A fit,
+or a stratum of `group_col`, with no positive weight at all is an error,
+since there is no weighted estimate to draw.
+
+A weighted fit changes the estimate, not the head count. `surv`, `lower`
+and `upper` are the weighted estimate and its robust interval, and
+`n.risk`, `n.event` and `n.censor` in `$data` are *weighted* sums, so
+they need not be whole numbers. `n.event` in `$tables$report` is
+weighted for the same reason. The numbers at risk in `$tables$risk`, and
+so the `n.risk` column of `$tables$report` and the table
+[`hv_atrisk`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_atrisk.md)
+draws, stay *unweighted*: the patients still under observation, which is
+what a reader of an at-risk table expects. `$meta$n_obs` and
+`$meta$n_events` are unweighted counts too.
 
 ## References
 
@@ -187,6 +219,22 @@ plot(km_s) +
   ggplot2::labs(x = "Years after Operation", y = "Survival (%)") +
   theme_hv_poster()
 
+
+# Weighted (e.g. IPTW) Kaplan-Meier with robust standard errors
+dta_s$wt <- stats::runif(nrow(dta_s), 0.5, 2)
+km_w <- hv_survival(dta_s, group_col = "valve_type", weights_col = "wt")
+km_w
+#> <hv_survival>
+#>   Method      : kaplan-meier
+#>   Time col    : iv_dead
+#>   Event col   : dead
+#>   Group col   : valve_type
+#>   Weights col : wt (robust SE)
+#>   N obs       : 500  (events: 341, 68.2%)
+#>   Conf level  : 95%
+#>   Report times: 1, 5, 10, 15, 20, 25
+#>   $data       : 345 rows × 16 cols
+#>   $tables     : risk, report
 
 # Other plot types
 plot(km, type = "cumhaz") +
