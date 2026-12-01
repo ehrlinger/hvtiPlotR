@@ -4,7 +4,15 @@
 \alias{km_fit}
 \title{Fit a Kaplan-Meier (survfit) model}
 \usage{
-km_fit(data, time_col, event_col, group_col, conf_level, method)
+km_fit(
+  data,
+  time_col,
+  event_col,
+  group_col,
+  conf_level,
+  method,
+  weights = NULL
+)
 }
 \arguments{
 \item{data}{A data frame.}
@@ -23,6 +31,10 @@ product-limit S(t) with logit CI (matches SAS \verb{\%kaplan}), or
 SAS \verb{\%nelsont}). "Log" is on the survival scale: the interval for
 \eqn{\log S(t) = -H(t)} is symmetric, so it is a plain Wald interval on
 \eqn{H(t)}, not one on \eqn{\log H(t)}.}
+
+\item{weights}{Optional numeric vector of case weights, one per row of
+\code{data}, or \code{NULL}. When given, the fit uses robust standard
+errors, since weighted counts are not counts.}
 }
 \value{
 A \code{survfit} object.

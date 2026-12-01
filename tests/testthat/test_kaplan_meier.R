@@ -827,3 +827,85 @@ test_that("hv_survival errors when no complete rows remain", {
   dta$iv_dead <- NA_real_
   expect_error(suppressWarnings(hv_survival(dta)), "No complete rows")
 })
+
+# ===========================================================================
+# hv_survival -- weights_col (weighted Kaplan-Meier, #272)
+# ===========================================================================
+
+.weighted_fixture <- function() {
+  set.seed(272)
+  d <- sample_survival_data(
+    n = 300, strata_levels = c("Type A", "Type B"),
+    hazard_ratios = c(1, 1.4), seed = 272
+  )
+  d$weight <- stats::runif(nrow(d), 0.2, 3)
+  d
+}
+
+test_that("weighted hv_survival matches survfit(weights, robust = TRUE)", {
+  d  <- .weighted_fixture()
+  km <- hv_survival(d, group_col = "valve_type", weights_col = "weight")
+
+  ref <- survival::survfit(
+    survival::Surv(iv_dead, dead) ~ valve_type, data = d,
+    weights = weight, robust = TRUE, conf.type = "logit"
+  )
+  s  <- summary(ref, censored = TRUE)
+  st <- sub("^[^=]+=", "", as.character(s$strata))
+
+  got <- km$data[km$data$time > 0, ]
+  got <- got[order(got$strata, got$time), ]
+  o   <- order(st, s$time)
+  expect_equal(got$time,  s$time[o])
+  expect_equal(got$surv,  s$surv[o])
+  expect_equal(got$lower, s$lower[o])
+  expect_equal(got$upper, s$upper[o])
+})
+
+test_that("weighted hv_survival differs from the unweighted curve", {
+  d   <- .weighted_fixture()
+  kmw <- hv_survival(d, group_col = "valve_type", weights_col = "weight")
+  kmu <- hv_survival(d, group_col = "valve_type")
+  expect_false(isTRUE(all.equal(kmw$data$surv, kmu$data$surv)))
+  expect_equal(kmw$meta$weights_col, "weight")
+  expect_null(kmu$meta$weights_col)
+})
+
+test_that("weighted hv_survival keeps the risk table unweighted", {
+  d   <- .weighted_fixture()
+  kmw <- hv_survival(d, group_col = "valve_type", weights_col = "weight")
+  kmu <- hv_survival(d, group_col = "valve_type")
+  expect_identical(kmw$tables$risk, kmu$tables$risk)
+  expect_identical(kmw$tables$report$n.risk, kmu$tables$report$n.risk)
+})
+
+test_that("weighted hv_survival drops rows with a missing weight and says so", {
+  d <- .weighted_fixture()
+  d$weight[1:7] <- NA
+  expect_warning(
+    km <- hv_survival(d, weights_col = "weight"),
+    "7 of 300 row\\(s\\) excluded.*`weight`"
+  )
+  expect_equal(km$meta$n_obs, 293L)
+  expect_equal(km$meta$n_excluded, 7L)
+})
+
+test_that("weights_col is validated", {
+  d <- .weighted_fixture()
+  expect_error(hv_survival(d, weights_col = "nope"), "nope")
+  d$wchr <- as.character(d$weight)
+  expect_error(hv_survival(d, weights_col = "wchr"), "numeric")
+  d$wneg <- d$weight
+  d$wneg[3] <- -1
+  expect_error(hv_survival(d, weights_col = "wneg"), "non-negative")
+  d$winf <- d$weight
+  d$winf[3] <- Inf
+  expect_error(hv_survival(d, weights_col = "winf"), "finite")
+})
+
+test_that("weighted hv_survival plots with data and prints its weights", {
+  d  <- .weighted_fixture()
+  km <- hv_survival(d, group_col = "valve_type", weights_col = "weight")
+  expect_plot_has_data(plot(km))
+  expect_output(print(km), "Weights col : weight")
+})
