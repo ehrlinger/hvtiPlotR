@@ -50,10 +50,14 @@
 ##'   SAS `%nelsont`). "Log" is on the survival scale: the interval for
 ##'   \eqn{\log S(t) = -H(t)} is symmetric, so it is a plain Wald interval on
 ##'   \eqn{H(t)}, not one on \eqn{\log H(t)}.
+##' @param weights Optional numeric vector of case weights, one per row of
+##'   \code{data}, or \code{NULL}. When given, the fit uses robust standard
+##'   errors, since weighted counts are not counts.
 ##' @return A \code{survfit} object.
 ##' @importFrom survival Surv survfit
 ##' @keywords internal
-km_fit <- function(data, time_col, event_col, group_col, conf_level, method) {
+km_fit <- function(data, time_col, event_col, group_col, conf_level, method,
+                   weights = NULL) {
   t_ <- data[[time_col]]
   e_ <- data[[event_col]]
 
@@ -64,6 +68,26 @@ km_fit <- function(data, time_col, event_col, group_col, conf_level, method) {
   # so it is a plain Wald interval on H, S(t) * exp(-/+ z * se(H)).
   surv_type <- if (method == "kaplan-meier") "kaplan-meier" else "fleming-harrington"
   conf_type <- if (method == "kaplan-meier") "logit"        else "log"
+
+  # Weighted counts are not counts, so the Greenwood variance does not apply;
+  # survfit's robust (infinitesimal-jackknife) variance does.
+  if (!is.null(weights)) {
+    fdata <- data.frame(t_ = t_, e_ = e_, w_ = weights)
+    rhs   <- "1"
+    if (!is.null(group_col)) {
+      fdata$s_ <- data[[group_col]]
+      rhs      <- "s_"
+    }
+    return(survival::survfit(
+      stats::as.formula(paste("survival::Surv(t_, e_) ~", rhs)),
+      data      = fdata,
+      weights   = fdata$w_,
+      robust    = TRUE,
+      type      = surv_type,
+      conf.int  = conf_level,
+      conf.type = conf_type
+    ))
+  }
 
   if (is.null(group_col)) {
     survival::survfit(
@@ -487,6 +511,12 @@ km_build_life_plot <- function(km_df, alpha) {
 #' @param report_times Numeric vector of time points at which survival
 #'   estimates and numbers-at-risk are tabulated.
 #'   Default \code{c(1, 5, 10, 15, 20, 25)}.
+#' @param weights_col  Optional name of a numeric column of non-negative case
+#'   weights, such as inverse-probability-of-treatment weights. \code{NULL}
+#'   (default) fits the unweighted estimate. When set, the curve is
+#'   \code{survival::survfit(..., weights = , robust = TRUE)}: robust
+#'   standard errors, because weighted counts are not counts. See the
+#'   \strong{Weights} section for what the tables show.
 #'
 #' @return An object of class \code{c("hv_survival", "hv_data")} (a list);
 #'   call \code{plot()} on the result to render the figure; see
@@ -505,9 +535,10 @@ km_build_life_plot <- function(km_df, alpha) {
 #'     not reproduce the SAS \code{\%kaplan} \code{LIFE} column, whose
 #'     formula \eqn{\Delta t (3 S(t) - S(t_{prev})) / 2} understates it.}
 #'   \item{\code{$meta}}{Named list: \code{time_col}, \code{event_col},
-#'     \code{group_col}, \code{method}, \code{conf_level},
+#'     \code{group_col}, \code{weights_col}, \code{method}, \code{conf_level},
 #'     \code{report_times}, \code{n_obs} (the \emph{analyzed} cohort),
-#'     \code{n_input}, \code{n_excluded}, \code{n_events}.}
+#'     \code{n_input}, \code{n_excluded}, \code{n_zero_weight} (rows left
+#'     out for a zero weight; always 0 when unweighted), \code{n_events}.}
 #'   \item{\code{$tables}}{Named list with two data frames:
 #'     \code{risk} (\code{strata}, \code{report_time}, \code{n.risk}), where
 #'     \code{n.risk} counts analyzed subjects with follow-up greater than or
@@ -521,7 +552,27 @@ km_build_life_plot <- function(km_df, alpha) {
 #' fitting, with a warning naming the columns responsible.  \code{$meta$n_obs}
 #' and \code{print()} report the \emph{analyzed} cohort, alongside
 #' \code{n_input} and \code{n_excluded}, so the reported N always matches the
-#' cohort the estimates describe.
+#' cohort the estimates describe. With \code{weights_col} set, a row with a
+#' missing weight is excluded and counted the same way.
+#'
+#' @section Weights:
+#' A row with a weight of zero is outside the weighted cohort, so it is left
+#' out before fitting and counted in \code{$meta$n_zero_weight}; it is not in
+#' the curve, the at-risk table or \code{$meta$n_obs}. This is what keeps the
+#' curve from running past the last positively weighted observation. A fit, or
+#' a stratum of \code{group_col}, with no positive weight at all is an error,
+#' since there is no weighted estimate to draw.
+#'
+#' A weighted fit changes the estimate, not the head count. \code{surv},
+#' \code{lower} and \code{upper} are the weighted estimate and its robust
+#' interval, and \code{n.risk}, \code{n.event} and \code{n.censor} in
+#' \code{$data} are \emph{weighted} sums, so they need not be whole numbers.
+#' \code{n.event} in \code{$tables$report} is weighted for the same reason.
+#' The numbers at risk in \code{$tables$risk}, and so the \code{n.risk}
+#' column of \code{$tables$report} and the table \code{\link{hv_atrisk}}
+#' draws, stay \emph{unweighted}: the patients still under observation, which
+#' is what a reader of an at-risk table expects. \code{$meta$n_obs} and
+#' \code{$meta$n_events} are unweighted counts too.
 #'
 #' @seealso Worked recipe with rendered output:
 #'   \url{https://ehrlinger.github.io/hvtiGraphics/survival.html}.
@@ -570,6 +621,11 @@ km_build_life_plot <- function(km_df, alpha) {
 #'   ggplot2::labs(x = "Years after Operation", y = "Survival (%)") +
 #'   theme_hv_poster()
 #'
+#' # Weighted (e.g. IPTW) Kaplan-Meier with robust standard errors
+#' dta_s$wt <- stats::runif(nrow(dta_s), 0.5, 2)
+#' km_w <- hv_survival(dta_s, group_col = "valve_type", weights_col = "wt")
+#' km_w
+#'
 #' # Other plot types
 #' plot(km, type = "cumhaz") +
 #'   ggplot2::labs(x = "Years", y = "Cumulative Hazard") +
@@ -599,7 +655,8 @@ hv_survival <- function(data,
                           group_col    = NULL,
                           method       = c("kaplan-meier", "nelson-aalen"),
                           conf_level   = 0.95,
-                          report_times = c(1, 5, 10, 15, 20, 25)) {
+                          report_times = c(1, 5, 10, 15, 20, 25),
+                          weights_col  = NULL) {
 
   method <- match.arg(method)
 
@@ -607,6 +664,7 @@ hv_survival <- function(data,
   .check_df(data)
   required_cols <- c(time_col, event_col)
   if (!is.null(group_col)) required_cols <- c(required_cols, group_col)
+  if (!is.null(weights_col)) required_cols <- c(required_cols, weights_col)
   .check_cols(data, required_cols)
 
   if (!is.numeric(data[[time_col]]))
@@ -621,6 +679,16 @@ hv_survival <- function(data,
       !(conf_level > 0 && conf_level < 1))
     stop("`conf_level` must be a single number in (0, 1).", call. = FALSE)
   .check_report_times(report_times)
+  if (!is.null(weights_col)) {
+    w <- data[[weights_col]]
+    if (!is.numeric(w))
+      stop(sprintf("`%s` must be numeric. Got: %s",
+                   weights_col, class(w)[1L]), call. = FALSE)
+    if (any(!is.na(w) & !is.finite(w)))
+      stop(sprintf("`%s` must be finite.", weights_col), call. = FALSE)
+    if (any(w < 0, na.rm = TRUE))
+      stop(sprintf("`%s` must be non-negative.", weights_col), call. = FALSE)
+  }
 
   # --- Fit ------------------------------------------------------------------
   # survfit() drops incomplete rows itself; excluding them up front keeps the
@@ -631,7 +699,32 @@ hv_survival <- function(data,
     stop("No complete rows available to fit the survival model.",
          call. = FALSE)
 
-  fit   <- km_fit(data, time_col, event_col, group_col, conf_level, method)
+  # A zero weight puts a row outside the weighted cohort. Left in, it adds
+  # nothing to the estimate yet can extend the curve past the last weighted
+  # observation, keep a stratum with no weighted support at S(t) = 1, and
+  # inflate the at-risk head count (#273).
+  n_zero_weight <- 0L
+  if (!is.null(weights_col)) {
+    pos <- data[[weights_col]] > 0
+    if (!any(pos))
+      stop(sprintf("`%s` has no positive weight; there is no weighted cohort to fit.",
+                   weights_col), call. = FALSE)
+    if (!is.null(group_col)) {
+      grp   <- as.character(data[[group_col]])
+      empty <- setdiff(unique(grp), unique(grp[pos]))
+      if (length(empty))
+        stop(sprintf("`%s` has no positive weight in %s `%s`: %s.",
+                     weights_col,
+                     if (length(empty) == 1L) "stratum" else "strata",
+                     group_col, paste(empty, collapse = ", ")),
+             call. = FALSE)
+    }
+    n_zero_weight <- sum(!pos)
+    data <- data[pos, , drop = FALSE]
+  }
+
+  fit   <- km_fit(data, time_col, event_col, group_col, conf_level, method,
+                  weights = if (is.null(weights_col)) NULL else data[[weights_col]])
   km_df <- km_extract_tidy(fit, group_col)
 
   # --- Tables ---------------------------------------------------------------
@@ -650,12 +743,14 @@ hv_survival <- function(data,
       time_col     = time_col,
       event_col    = event_col,
       group_col    = group_col,
+      weights_col  = weights_col,
       method       = method,
       conf_level   = conf_level,
       report_times = report_times,
-      n_obs        = excl$n_analyzed,
+      n_obs        = nrow(data),
       n_input      = excl$n_input,
       n_excluded   = excl$n_excluded,
+      n_zero_weight = n_zero_weight,
       n_events     = sum(as.integer(data[[event_col]]), na.rm = TRUE)
     ),
     tables = list(
@@ -681,6 +776,8 @@ print.hv_survival <- function(x, ...) {
   cat(sprintf("  Event col   : %s\n", m$event_col))
   if (!is.null(m$group_col))
     cat(sprintf("  Group col   : %s\n", m$group_col))
+  if (!is.null(m$weights_col))
+    cat(sprintf("  Weights col : %s (robust SE)\n", m$weights_col))
   cat(sprintf("  N obs       : %d  (events: %d, %.1f%%)\n",
               m$n_obs, m$n_events,
               100 * m$n_events / max(m$n_obs, 1L)))
@@ -688,6 +785,9 @@ print.hv_survival <- function(x, ...) {
     cat(sprintf(
       "                %d analyzed of %d input; %d excluded for missing values\n",
       m$n_obs, m$n_input, m$n_excluded))
+  if (isTRUE(m$n_zero_weight > 0L))
+    cat(sprintf("                %d zero-weight row(s) left out of the weighted cohort\n",
+                m$n_zero_weight))
   cat(sprintf("  Conf level  : %.0f%%\n", m$conf_level * 100))
   cat(sprintf("  Report times: %s\n",
               paste(m$report_times, collapse = ", ")))

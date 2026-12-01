@@ -11,7 +11,8 @@ hv_survival(
   group_col = NULL,
   method = c("kaplan-meier", "nelson-aalen"),
   conf_level = 0.95,
-  report_times = c(1, 5, 10, 15, 20, 25)
+  report_times = c(1, 5, 10, 15, 20, 25),
+  weights_col = NULL
 )
 }
 \arguments{
@@ -38,6 +39,13 @@ when \eqn{S(t)} approaches zero).}
 \item{report_times}{Numeric vector of time points at which survival
 estimates and numbers-at-risk are tabulated.
 Default \code{c(1, 5, 10, 15, 20, 25)}.}
+
+\item{weights_col}{Optional name of a numeric column of non-negative case
+weights, such as inverse-probability-of-treatment weights. \code{NULL}
+(default) fits the unweighted estimate. When set, the curve is
+\code{survival::survfit(..., weights = , robust = TRUE)}: robust
+standard errors, because weighted counts are not counts. See the
+\strong{Weights} section for what the tables show.}
 }
 \value{
 An object of class \code{c("hv_survival", "hv_data")} (a list);
@@ -57,9 +65,10 @@ survival time and matches \code{hvtiRpropensity::ps_rmst()}. It does
 not reproduce the SAS \code{\%kaplan} \code{LIFE} column, whose
 formula \eqn{\Delta t (3 S(t) - S(t_{prev})) / 2} understates it.}
 \item{\code{$meta}}{Named list: \code{time_col}, \code{event_col},
-\code{group_col}, \code{method}, \code{conf_level},
+\code{group_col}, \code{weights_col}, \code{method}, \code{conf_level},
 \code{report_times}, \code{n_obs} (the \emph{analyzed} cohort),
-\code{n_input}, \code{n_excluded}, \code{n_events}.}
+\code{n_input}, \code{n_excluded}, \code{n_zero_weight} (rows left
+out for a zero weight; always 0 when unweighted), \code{n_events}.}
 \item{\code{$tables}}{Named list with two data frames:
 \code{risk} (\code{strata}, \code{report_time}, \code{n.risk}), where
 \code{n.risk} counts analyzed subjects with follow-up greater than or
@@ -82,7 +91,29 @@ Rows with a missing time, event, or grouping value are excluded before
 fitting, with a warning naming the columns responsible.  \code{$meta$n_obs}
 and \code{print()} report the \emph{analyzed} cohort, alongside
 \code{n_input} and \code{n_excluded}, so the reported N always matches the
-cohort the estimates describe.
+cohort the estimates describe. With \code{weights_col} set, a row with a
+missing weight is excluded and counted the same way.
+}
+
+\section{Weights}{
+
+A row with a weight of zero is outside the weighted cohort, so it is left
+out before fitting and counted in \code{$meta$n_zero_weight}; it is not in
+the curve, the at-risk table or \code{$meta$n_obs}. This is what keeps the
+curve from running past the last positively weighted observation. A fit, or
+a stratum of \code{group_col}, with no positive weight at all is an error,
+since there is no weighted estimate to draw.
+
+A weighted fit changes the estimate, not the head count. \code{surv},
+\code{lower} and \code{upper} are the weighted estimate and its robust
+interval, and \code{n.risk}, \code{n.event} and \code{n.censor} in
+\code{$data} are \emph{weighted} sums, so they need not be whole numbers.
+\code{n.event} in \code{$tables$report} is weighted for the same reason.
+The numbers at risk in \code{$tables$risk}, and so the \code{n.risk}
+column of \code{$tables$report} and the table \code{\link{hv_atrisk}}
+draws, stay \emph{unweighted}: the patients still under observation, which
+is what a reader of an at-risk table expects. \code{$meta$n_obs} and
+\code{$meta$n_events} are unweighted counts too.
 }
 
 \examples{
@@ -120,6 +151,11 @@ plot(km_s) +
   ) +
   ggplot2::labs(x = "Years after Operation", y = "Survival (\%)") +
   theme_hv_poster()
+
+# Weighted (e.g. IPTW) Kaplan-Meier with robust standard errors
+dta_s$wt <- stats::runif(nrow(dta_s), 0.5, 2)
+km_w <- hv_survival(dta_s, group_col = "valve_type", weights_col = "wt")
+km_w
 
 # Other plot types
 plot(km, type = "cumhaz") +
