@@ -67,7 +67,8 @@ formula \eqn{\Delta t (3 S(t) - S(t_{prev})) / 2} understates it.}
 \item{\code{$meta}}{Named list: \code{time_col}, \code{event_col},
 \code{group_col}, \code{weights_col}, \code{method}, \code{conf_level},
 \code{report_times}, \code{n_obs} (the \emph{analyzed} cohort),
-\code{n_input}, \code{n_excluded}, \code{n_events}.}
+\code{n_input}, \code{n_excluded}, \code{n_zero_weight} (rows left
+out for a zero weight; always 0 when unweighted), \code{n_events}.}
 \item{\code{$tables}}{Named list with two data frames:
 \code{risk} (\code{strata}, \code{report_time}, \code{n.risk}), where
 \code{n.risk} counts analyzed subjects with follow-up greater than or
@@ -95,6 +96,13 @@ missing weight is excluded and counted the same way.
 }
 
 \section{Weights}{
+
+A row with a weight of zero is outside the weighted cohort, so it is left
+out before fitting and counted in \code{$meta$n_zero_weight}; it is not in
+the curve, the at-risk table or \code{$meta$n_obs}. This is what keeps the
+curve from running past the last positively weighted observation. A fit, or
+a stratum of \code{group_col}, with no positive weight at all is an error,
+since there is no weighted estimate to draw.
 
 A weighted fit changes the estimate, not the head count. \code{surv},
 \code{lower} and \code{upper} are the weighted estimate and its robust

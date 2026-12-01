@@ -537,7 +537,8 @@ km_build_life_plot <- function(km_df, alpha) {
 #'   \item{\code{$meta}}{Named list: \code{time_col}, \code{event_col},
 #'     \code{group_col}, \code{weights_col}, \code{method}, \code{conf_level},
 #'     \code{report_times}, \code{n_obs} (the \emph{analyzed} cohort),
-#'     \code{n_input}, \code{n_excluded}, \code{n_events}.}
+#'     \code{n_input}, \code{n_excluded}, \code{n_zero_weight} (rows left
+#'     out for a zero weight; always 0 when unweighted), \code{n_events}.}
 #'   \item{\code{$tables}}{Named list with two data frames:
 #'     \code{risk} (\code{strata}, \code{report_time}, \code{n.risk}), where
 #'     \code{n.risk} counts analyzed subjects with follow-up greater than or
@@ -555,6 +556,13 @@ km_build_life_plot <- function(km_df, alpha) {
 #' missing weight is excluded and counted the same way.
 #'
 #' @section Weights:
+#' A row with a weight of zero is outside the weighted cohort, so it is left
+#' out before fitting and counted in \code{$meta$n_zero_weight}; it is not in
+#' the curve, the at-risk table or \code{$meta$n_obs}. This is what keeps the
+#' curve from running past the last positively weighted observation. A fit, or
+#' a stratum of \code{group_col}, with no positive weight at all is an error,
+#' since there is no weighted estimate to draw.
+#'
 #' A weighted fit changes the estimate, not the head count. \code{surv},
 #' \code{lower} and \code{upper} are the weighted estimate and its robust
 #' interval, and \code{n.risk}, \code{n.event} and \code{n.censor} in
@@ -691,6 +699,30 @@ hv_survival <- function(data,
     stop("No complete rows available to fit the survival model.",
          call. = FALSE)
 
+  # A zero weight puts a row outside the weighted cohort. Left in, it adds
+  # nothing to the estimate yet can extend the curve past the last weighted
+  # observation, keep a stratum with no weighted support at S(t) = 1, and
+  # inflate the at-risk head count (#273).
+  n_zero_weight <- 0L
+  if (!is.null(weights_col)) {
+    pos <- data[[weights_col]] > 0
+    if (!any(pos))
+      stop(sprintf("`%s` has no positive weight; there is no weighted cohort to fit.",
+                   weights_col), call. = FALSE)
+    if (!is.null(group_col)) {
+      grp   <- as.character(data[[group_col]])
+      empty <- setdiff(unique(grp), unique(grp[pos]))
+      if (length(empty))
+        stop(sprintf("`%s` has no positive weight in %s `%s`: %s.",
+                     weights_col,
+                     if (length(empty) == 1L) "stratum" else "strata",
+                     group_col, paste(empty, collapse = ", ")),
+             call. = FALSE)
+    }
+    n_zero_weight <- sum(!pos)
+    data <- data[pos, , drop = FALSE]
+  }
+
   fit   <- km_fit(data, time_col, event_col, group_col, conf_level, method,
                   weights = if (is.null(weights_col)) NULL else data[[weights_col]])
   km_df <- km_extract_tidy(fit, group_col)
@@ -715,9 +747,10 @@ hv_survival <- function(data,
       method       = method,
       conf_level   = conf_level,
       report_times = report_times,
-      n_obs        = excl$n_analyzed,
+      n_obs        = nrow(data),
       n_input      = excl$n_input,
       n_excluded   = excl$n_excluded,
+      n_zero_weight = n_zero_weight,
       n_events     = sum(as.integer(data[[event_col]]), na.rm = TRUE)
     ),
     tables = list(
@@ -752,6 +785,9 @@ print.hv_survival <- function(x, ...) {
     cat(sprintf(
       "                %d analyzed of %d input; %d excluded for missing values\n",
       m$n_obs, m$n_input, m$n_excluded))
+  if (isTRUE(m$n_zero_weight > 0L))
+    cat(sprintf("                %d zero-weight row(s) left out of the weighted cohort\n",
+                m$n_zero_weight))
   cat(sprintf("  Conf level  : %.0f%%\n", m$conf_level * 100))
   cat(sprintf("  Report times: %s\n",
               paste(m$report_times, collapse = ", ")))

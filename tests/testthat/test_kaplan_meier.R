@@ -909,3 +909,33 @@ test_that("weighted hv_survival plots with data and prints its weights", {
   expect_plot_has_data(plot(km))
   expect_output(print(km), "Weights col : weight")
 })
+
+test_that("weighted hv_survival errors on a stratum with no positive weight", {
+  d <- data.frame(t = 1:8, e = c(1, 0, 1, 1, 1, 0, 1, 1),
+                  g = rep(c("A", "B"), each = 4),
+                  w = c(1, 2, 1, 1, 0, 0, 0, 0))
+  expect_error(hv_survival(d, "t", "e", "g", weights_col = "w"),
+               "no positive weight.*B")
+  d$w <- 0
+  expect_error(hv_survival(d, "t", "e", weights_col = "w"),
+               "no positive weight")
+})
+
+test_that("weighted hv_survival leaves zero-weight rows out of curve and counts", {
+  d <- data.frame(t = c(1, 2, 3, 4, 5, 6), e = c(1, 0, 1, 1, 0, 1),
+                  w = c(1, 2, 1, 0, 0, 0))
+  km <- hv_survival(d, "t", "e", weights_col = "w", report_times = c(2, 4, 6))
+  # The curve ends at the last positively weighted observation.
+  expect_equal(max(km$data$time), 3)
+  expect_true(all(is.na(km$tables$report$surv[km$tables$report$report_time > 3])))
+  # The at-risk head count is of the weighted cohort only.
+  expect_equal(km$tables$risk$n.risk[km$tables$risk$report_time == 2], 2L)
+  expect_equal(km$meta$n_obs, 3L)
+  expect_equal(km$meta$n_zero_weight, 3L)
+  expect_output(print(km), "3 zero-weight row")
+})
+
+test_that("unweighted hv_survival reports no zero-weight rows", {
+  km <- hv_survival(sample_survival_data(n = 50, seed = 1))
+  expect_equal(km$meta$n_zero_weight, 0L)
+})
