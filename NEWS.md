@@ -1,3 +1,7 @@
+# hvtiPlotR 2.8.26
+
+* `hv_survival()` takes `weights_col`, for a weighted (e.g. inverse-probability-of-treatment) Kaplan-Meier curve fitted with `survfit(..., weights = , robust = TRUE)`. Rows with a missing weight are excluded and counted like any other incomplete row. Zero-weight rows are left out of the weighted cohort (curve, at-risk table and `n_obs`) and counted in `$meta$n_zero_weight`, and a fit or stratum with no positive weight is an error. The at-risk table stays an unweighted head count, while `$data` reports weighted `n.risk` and `n.event`. Unweighted fits are unchanged. The `survival` floor rises to 3.1-12, the release that made `survfit()`'s `robust` option consistent (#272).
+
 # hvtiPlotR 2.8.25
 
 * `plot.hv_hazard()` gains `ci_geom`. `"line"` draws the confidence limits as
