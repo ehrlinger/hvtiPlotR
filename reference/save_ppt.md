@@ -231,6 +231,7 @@ save_ppt(
 )
 #> hv_add_plot(): text reduced to 62% so the figure fits on the slide.
 
+# \donttest{
 # List of plots — one slide per plot, individual titles
 p2 <- ggplot(mtcars, aes(x = factor(cyl), y = mpg)) +
   geom_boxplot() +
@@ -339,6 +340,7 @@ save_ppt(
 )
 #> hv_add_plot(): text reduced to 88% so the figure fits on the slide.
 #> hv_add_plot(): text reduced to 81% so the figure fits on the slide.
+# }
 
 # Sizing advice: with `fit = TRUE` (the default) a plot whose chrome
 # would leave the slide or cross the title has its text reduced until it
