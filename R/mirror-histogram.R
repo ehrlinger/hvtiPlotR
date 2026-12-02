@@ -250,6 +250,17 @@ mirror_fill_labels <- function(group_labels) {
     weighted_g1 = paste0(group_labels[2], ", weighted"))
 }
 
+# Internal: Default fills keyed by fill_key.  Every patient ("all") is white,
+# outlined by the bar color, and the matched or weighted patients take their
+# arm's color from hv_group_palette(), so the figure reads as matched against
+# unmatched.  The palette is looked up by position, not by group_labels, so two
+# arms that share a label still get two colors.
+mirror_fill_values <- function() {
+  arm <- unname(hv_group_palette(c("g0", "g1")))
+  c(before_g0   = "white", matched_g0 = arm[1], weighted_g0 = arm[1],
+    before_g1   = "white", matched_g1 = arm[2], weighted_g1 = arm[2])
+}
+
 # Internal: Find the "Before" bars too tall for a split axis.
 # The cap is split_mult times the tallest bar of the matched/weighted layers
 # or of the arm whose tallest "Before" bar is smaller.  Any "Before" bar
@@ -271,7 +282,6 @@ mirror_split_bars <- function(plot_df, split_mult, lower, upper) {
 #' @importFrom ggplot2 ggplot geom_hline geom_col scale_fill_manual
 #' @importFrom ggplot2 scale_x_continuous scale_y_continuous labs annotate
 #' @importFrom ggplot2 coord_cartesian aes theme_minimal geom_rect geom_label
-#' @importFrom ggplot2 scale_fill_discrete
 build_mirror_histogram_plot <- function(plot_df, group_labels, binwidth,
                                         lower, upper, y_breaks, alpha,
                                         split_tall = FALSE, split_mult = 1.5) {
@@ -298,7 +308,8 @@ build_mirror_histogram_plot <- function(plot_df, group_labels, binwidth,
       limits = c(HVTI_SCORE_MIN, HVTI_SCORE_MAX),
       breaks = seq(HVTI_SCORE_MIN, HVTI_SCORE_MAX, HVTI_SCORE_BREAK_STEP)
     ) +
-    ggplot2::scale_fill_discrete(
+    ggplot2::scale_fill_manual(
+      values = mirror_fill_values(),
       labels = function(k) unname(fill_labels[k]),
       name   = NULL
     ) +
@@ -416,8 +427,9 @@ mirror_histogram_diagnostics <- function(working, matched_idx, group_levels,
 #' Prepare mirror-histogram data for plotting
 #'
 #' Validates and assembles propensity-score distributions for a mirrored
-#' histogram comparing a treated group (bars above the axis) and a control
-#' group (bars below the axis), with optional matched and unmatched shading.
+#' histogram comparing two groups: the first of \code{group_levels} is drawn
+#' above the axis and the second below it, with the matched (or weighted)
+#' patients shaded over all patients.
 #' Returns an \code{hv_mirror_hist} object; call \code{\link{plot.hv_mirror_hist}}
 #' on the result to obtain a bare \code{ggplot2} object.
 #'
@@ -431,8 +443,10 @@ mirror_histogram_diagnostics <- function(working, matched_idx, group_levels,
 #' @param match_col        Name of the binary match-indicator column
 #'   (1 = matched). Default \code{"match"}.
 #' @param group_levels     Length-2 vector of the two values in
-#'   \code{group_col} (control first, treated second).
-#'   Default \code{c(0, 1)}.
+#'   \code{group_col}.  The first is drawn above the axis (positive \code{y}
+#'   in \code{$data}, fill keys ending \code{_g0}), the second below it
+#'   (negative \code{y}, keys ending \code{_g1}).  Order it to put the arm
+#'   you want on top first.  Default \code{c(0, 1)}.
 #' @param group_labels     Length-2 character vector of display labels
 #'   corresponding to \code{group_levels}.  Required: the old default
 #'   \code{c("SAVR", "TF-TAVR")} names one study's arms. Omitting it still
@@ -505,6 +519,12 @@ mirror_histogram_diagnostics <- function(working, matched_idx, group_levels,
 #' p +
 #'   ggplot2::labs(x = "Propensity Score (%)", y = "Count") +
 #'   theme_hv_poster()
+#'
+#' # The first of group_levels is drawn above the axis: reverse both
+#' # vectors to put TF-TAVR on top
+#' mh_rev <- hv_mirror_hist(dta, group_col = "tavr", group_levels = c(1, 0),
+#'                          group_labels = c("TF-TAVR", "SAVR"))
+#' plot(mh_rev)
 #'
 #' @importFrom rlang .data
 #' @export
@@ -602,7 +622,7 @@ hv_mirror_hist <- function(data,
 print.hv_mirror_hist <- function(x, ...) {
   m <- x$meta
   cat("<hv_mirror_hist>\n")
-  cat(sprintf("  Groups      : %s (control) vs %s (treated)\n",
+  cat(sprintf("  Groups      : %s (above axis) vs %s (below axis)\n",
               m$group_labels[1L], m$group_labels[2L]))
   cat(sprintf("  Score col   : %s\n", m$score_col))
   cat(sprintf("  Match col   : %s\n", m$match_col))
@@ -617,16 +637,28 @@ print.hv_mirror_hist <- function(x, ...) {
 #' Plot an hv_mirror_hist object
 #'
 #' Builds a bare mirrored-histogram \code{ggplot2} object from an
-#' \code{\link{hv_mirror_hist}} data object.  Bars for the treated group
-#' appear above the x-axis; bars for the control group appear below.  Matched
-#' or weighted patients are shown in a contrasting shade.  Compose with
-#' \code{+} to add color scales, axis labels, and \code{\link{theme_hv_manuscript}}.
+#' \code{\link{hv_mirror_hist}} data object.  Bars for the first of
+#' \code{group_levels} appear above the x-axis; bars for the second appear
+#' below.  Every patient is drawn as a white, outlined bar, and the matched
+#' (or weighted) patients are filled over it in their arm's color, so the
+#' figure reads as matched against unmatched.  Compose with \code{+} to add
+#' axis labels and \code{\link{theme_hv_manuscript}}.
 #'
-#' @param x     An \code{hv_mirror_hist} object from
-#'   \code{\link{hv_mirror_hist}}.
+#' @details
+#' The default fills take the arm colors from \code{\link{hv_group_palette}}:
+#' red for the arm above the axis and blue for the arm below, in both the
+#' binary-match and the weighted mode.  The "all patients" bars are white in
+#' both arms.  The fill keys are \code{before_g0}, \code{matched_g0} (or
+#' \code{weighted_g0}) for the arm above the axis and \code{before_g1},
+#' \code{matched_g1} (or \code{weighted_g1}) for the arm below.
+#' In the weighted mode a filled bar is a sum of weights, which can be taller
+#' than the white head count of its bin and then covers it.
+#'
 #' The fill legend reads \code{"<group>, all"} and \code{"<group>, matched"}
-#' (or \code{", weighted"}) from \code{group_labels}.  A
-#' \code{scale_fill_manual()} you add replaces that scale; pass
+#' (or \code{", weighted"}) from \code{group_labels}.
+#' \code{\link{theme_hv_manuscript}} hides it, so say in the caption what the
+#' white and the filled bars are.  A \code{scale_fill_manual()} you add
+#' replaces the default scale, and ggplot2 says so in a message; pass
 #' \code{labels = x$meta$fill_labels} to keep the readable labels.
 #'
 #' When one arm piles into a single bin (say 648 of 685 patients at a score
@@ -640,6 +672,8 @@ print.hv_mirror_hist <- function(x, ...) {
 #' dropping it, so do not add \code{ylim()} or scale limits on top; a
 #' \code{scale_y_continuous(labels = abs)} without limits is safe.
 #'
+#' @param x     An \code{hv_mirror_hist} object from
+#'   \code{\link{hv_mirror_hist}}.
 #' @param alpha Bar transparency in \eqn{[0,1]}.  Default \code{0.8}.
 #' @param split_tall Logical.  Split "all patients" bars too tall for an axis
 #'   sized to the matched bars and the smaller arm.  Default \code{FALSE}.
@@ -648,8 +682,8 @@ print.hv_mirror_hist <- function(x, ...) {
 #'   \code{split_tall = TRUE}.  Default \code{1.5}.
 #' @param ...   Ignored; present for S3 consistency.
 #'
-#' @return A bare \code{\link[ggplot2]{ggplot}} object; compose with \code{+}
-#'   to add color scales, axis limits, labels, and
+#' @return A bare \code{\link[ggplot2]{ggplot}} object with the default fill
+#'   scale; compose with \code{+} to replace it or add axis limits, labels, and
 #'   \code{\link{theme_hv_manuscript}}.  With \code{split_tall = TRUE} it
 #'   carries two extra layers after the bars: the white gaps
 #'   (\code{geom_rect}) and the count labels (\code{geom_label}).
