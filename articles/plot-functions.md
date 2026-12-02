@@ -131,11 +131,15 @@ mh <- hv_mirror_hist(
 
 ### Bare plot
 
-The bare panel shows two mirrored bar charts (upper bars for the first
-group, lower for the second) with white fill and no scale or labels yet.
-Look for: upper and lower bars that are roughly symmetric before
-matching, with the matched (darker) overlay narrowing the distribution;
-if both panels look identical, `match_col` may not be mapping correctly.
+The bare panel shows two mirrored bar charts: upper bars for the first
+of `group_levels`, lower for the second. Every patient is a white,
+outlined bar, and the matched patients are filled over it in their arm’s
+color from
+[`hv_group_palette()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_group_palette.md),
+red above and blue below. There are no labels yet. Look for: upper and
+lower bars that are roughly symmetric before matching, with the filled
+matched overlay narrowing the distribution; if both panels look
+identical, `match_col` may not be mapping correctly.
 
 ``` r
 
@@ -253,10 +257,10 @@ mh_wt <- hv_mirror_hist(
 ### Bare plot
 
 The bare weighted panel looks the same as the binary-match bare plot
-(white bars with an overlay), but the overlay encodes IPTW weight sums,
-not counts. Look for: upper and lower overlay bars that are visually
-balanced, indicating good weighting; bars that remain heavily one-sided
-suggest extreme weights.
+(white bars with a red or blue overlay), but the overlay encodes IPTW
+weight sums, not counts. Look for: upper and lower overlay bars that are
+visually balanced, indicating good weighting; bars that remain heavily
+one-sided suggest extreme weights.
 
 ``` r
 

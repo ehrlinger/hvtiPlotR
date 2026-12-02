@@ -1,9 +1,10 @@
 # Prepare mirror-histogram data for plotting
 
 Validates and assembles propensity-score distributions for a mirrored
-histogram comparing a treated group (bars above the axis) and a control
-group (bars below the axis), with optional matched and unmatched
-shading. Returns an `hv_mirror_hist` object; call
+histogram comparing two groups: the first of `group_levels` is drawn
+above the axis and the second below it, with the matched (or weighted)
+patients shaded over all patients. Returns an `hv_mirror_hist` object;
+call
 [`plot.hv_mirror_hist`](https://ehrlinger.github.io/hvtiPlotR/reference/plot.hv_mirror_hist.md)
 on the result to obtain a bare `ggplot2` object.
 
@@ -49,8 +50,10 @@ hv_mirror_hist(
 
 - group_levels:
 
-  Length-2 vector of the two values in `group_col` (control first,
-  treated second). Default `c(0, 1)`.
+  Length-2 vector of the two values in `group_col`. The first is drawn
+  above the axis (positive `y` in `$data`, fill keys ending `_g0`), the
+  second below it (negative `y`, keys ending `_g1`). Order it to put the
+  arm you want on top first. Default `c(0, 1)`.
 
 - group_labels:
 
@@ -151,7 +154,7 @@ mh <- hv_mirror_hist(dta, group_col = "tavr",
                      group_labels = c("SAVR", "TF-TAVR"))
 mh                    # print diagnostics summary
 #> <hv_mirror_hist>
-#>   Groups      : SAVR (control) vs TF-TAVR (treated)
+#>   Groups      : SAVR (above axis) vs TF-TAVR (below axis)
 #>   Score col   : prob_t
 #>   Match col   : match
 #>   N obs       : 1000  (dropped: 0)
@@ -214,5 +217,12 @@ p <- plot(mh)
 p +
   ggplot2::labs(x = "Propensity Score (%)", y = "Count") +
   theme_hv_poster()
+
+
+# The first of group_levels is drawn above the axis: reverse both
+# vectors to put TF-TAVR on top
+mh_rev <- hv_mirror_hist(dta, group_col = "tavr", group_levels = c(1, 0),
+                         group_labels = c("TF-TAVR", "SAVR"))
+plot(mh_rev)
 
 ```

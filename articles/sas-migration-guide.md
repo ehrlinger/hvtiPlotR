@@ -1461,8 +1461,10 @@ scales, annotations, and a theme the usual way.
 
 `tp.lp.mirror-histogram_SAVR-TF-TAVR.R` compares propensity score
 distributions for SAVR and TF-TAVR patients before and after 1:1
-nearest-neighbor matching. Upper bars show pre-match counts; a darker
-overlaid bar shows the matched subset in each bin. Pass `match_col` to
+nearest-neighbor matching. Upper bars are the first of `group_levels`,
+lower bars the second. Every patient is a white, outlined bar, and the
+matched subset in each bin is filled over it in its arm’s color. Pass
+`match_col` to
 [`hv_mirror_hist()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_mirror_hist.md)
 to activate this mode. The four internal fill levels (`before_g0`,
 `matched_g0`, `before_g1`, `matched_g1`) then map directly to the four

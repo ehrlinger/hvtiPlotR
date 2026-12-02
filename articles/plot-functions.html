@@ -302,7 +302,7 @@
 </div>
 </section><section class="level2"><h3 id="bare-plot">Bare plot<a class="anchor" aria-label="anchor" href="#bare-plot"></a>
 </h3>
-<p>The bare panel shows two mirrored bar charts (upper bars for the first group, lower for the second) with white fill and no scale or labels yet. Look for: upper and lower bars that are roughly symmetric before matching, with the matched (darker) overlay narrowing the distribution; if both panels look identical, <code>match_col</code> may not be mapping correctly.</p>
+<p>The bare panel shows two mirrored bar charts: upper bars for the first of <code>group_levels</code>, lower for the second. Every patient is a white, outlined bar, and the matched patients are filled over it in their arm’s color from <code><a href="../reference/hv_group_palette.html">hv_group_palette()</a></code>, red above and blue below. There are no labels yet. Look for: upper and lower bars that are roughly symmetric before matching, with the filled matched overlay narrowing the distribution; if both panels look identical, <code>match_col</code> may not be mapping correctly.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">mh</span>, alpha <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span>
@@ -395,7 +395,7 @@
 </div>
 </section><section class="level2"><h3 id="mirror-iptw-bare">Bare plot<a class="anchor" aria-label="anchor" href="#mirror-iptw-bare"></a>
 </h3>
-<p>The bare weighted panel looks the same as the binary-match bare plot (white bars with an overlay), but the overlay encodes IPTW weight sums, not counts. Look for: upper and lower overlay bars that are visually balanced, indicating good weighting; bars that remain heavily one-sided suggest extreme weights.</p>
+<p>The bare weighted panel looks the same as the binary-match bare plot (white bars with a red or blue overlay), but the overlay encodes IPTW weight sums, not counts. Look for: upper and lower overlay bars that are visually balanced, indicating good weighting; bars that remain heavily one-sided suggest extreme weights.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_wt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">mh_wt</span>, alpha <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span>

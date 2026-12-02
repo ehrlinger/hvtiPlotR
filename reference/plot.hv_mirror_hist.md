@@ -2,10 +2,11 @@
 
 Builds a bare mirrored-histogram `ggplot2` object from an
 [`hv_mirror_hist`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_mirror_hist.md)
-data object. Bars for the treated group appear above the x-axis; bars
-for the control group appear below. Matched or weighted patients are
-shown in a contrasting shade. Compose with `+` to add color scales, axis
-labels, and
+data object. Bars for the first of `group_levels` appear above the
+x-axis; bars for the second appear below. Every patient is drawn as a
+white, outlined bar, and the matched (or weighted) patients are filled
+over it in their arm's color, so the figure reads as matched against
+unmatched. Compose with `+` to add axis labels and
 [`theme_hv_manuscript`](https://ehrlinger.github.io/hvtiPlotR/reference/hvtiPlotR-themes.md).
 
 ## Usage
@@ -21,24 +22,6 @@ plot(x, alpha = 0.8, split_tall = FALSE, split_mult = 1.5, ...)
 
   An `hv_mirror_hist` object from
   [`hv_mirror_hist`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_mirror_hist.md).
-  The fill legend reads `"<group>, all"` and `"<group>, matched"` (or
-  `", weighted"`) from `group_labels`. A
-  [`scale_fill_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html)
-  you add replaces that scale; pass `labels = x$meta$fill_labels` to
-  keep the readable labels.
-
-  When one arm piles into a single bin (say 648 of 685 patients at a
-  score of 95 to 100\\ arm and the matched bars cannot be read.
-  `split_tall = TRUE` sizes the y-axis to the tallest bar of the matched
-  (or weighted) layers or of the arm whose tallest bar is smaller, times
-  `split_mult`. Any taller "all patients" bar is clipped at the panel
-  edge, cut by a white gap, and labeled with its full count on a white
-  label. The limits are set with
-  [`coord_cartesian`](https://ggplot2.tidyverse.org/reference/coord_cartesian.html),
-  which clips a bar instead of dropping it, so do not add
-  [`ylim()`](https://ggplot2.tidyverse.org/reference/lims.html) or scale
-  limits on top; a `scale_y_continuous(labels = abs)` without limits is
-  safe.
 
 - alpha:
 
@@ -62,10 +45,45 @@ plot(x, alpha = 0.8, split_tall = FALSE, split_mult = 1.5, ...)
 ## Value
 
 A bare [`ggplot`](https://ggplot2.tidyverse.org/reference/ggplot.html)
-object; compose with `+` to add color scales, axis limits, labels, and
+object with the default fill scale; compose with `+` to replace it or
+add axis limits, labels, and
 [`theme_hv_manuscript`](https://ehrlinger.github.io/hvtiPlotR/reference/hvtiPlotR-themes.md).
 With `split_tall = TRUE` it carries two extra layers after the bars: the
 white gaps (`geom_rect`) and the count labels (`geom_label`).
+
+## Details
+
+The default fills take the arm colors from
+[`hv_group_palette`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_group_palette.md):
+red for the arm above the axis and blue for the arm below, in both the
+binary-match and the weighted mode. The "all patients" bars are white in
+both arms. The fill keys are `before_g0`, `matched_g0` (or
+`weighted_g0`) for the arm above the axis and `before_g1`, `matched_g1`
+(or `weighted_g1`) for the arm below. In the weighted mode a filled bar
+is a sum of weights, which can be taller than the white head count of
+its bin and then covers it.
+
+The fill legend reads `"<group>, all"` and `"<group>, matched"` (or
+`", weighted"`) from `group_labels`.
+[`theme_hv_manuscript`](https://ehrlinger.github.io/hvtiPlotR/reference/hvtiPlotR-themes.md)
+hides it, so say in the caption what the white and the filled bars are.
+A
+[`scale_fill_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html)
+you add replaces the default scale, and ggplot2 says so in a message;
+pass `labels = x$meta$fill_labels` to keep the readable labels.
+
+When one arm piles into a single bin (say 648 of 685 patients at a score
+of 95 to 100\\ arm and the matched bars cannot be read.
+`split_tall = TRUE` sizes the y-axis to the tallest bar of the matched
+(or weighted) layers or of the arm whose tallest bar is smaller, times
+`split_mult`. Any taller "all patients" bar is clipped at the panel
+edge, cut by a white gap, and labeled with its full count on a white
+label. The limits are set with
+[`coord_cartesian`](https://ggplot2.tidyverse.org/reference/coord_cartesian.html),
+which clips a bar instead of dropping it, so do not add
+[`ylim()`](https://ggplot2.tidyverse.org/reference/lims.html) or scale
+limits on top; a `scale_y_continuous(labels = abs)` without limits is
+safe.
 
 ## See also
 
