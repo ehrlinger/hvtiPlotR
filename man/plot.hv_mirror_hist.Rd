@@ -22,8 +22,8 @@ tallest matched bar or tallest bar of the smaller arm.  Used only when
 \item{...}{Ignored; present for S3 consistency.}
 }
 \value{
-A bare \code{\link[ggplot2]{ggplot}} object; compose with \code{+}
-to add color scales, axis limits, labels, and
+A bare \code{\link[ggplot2]{ggplot}} object with the default fill
+scale; compose with \code{+} to replace it or add axis limits, labels, and
 \code{\link{theme_hv_manuscript}}.  With \code{split_tall = TRUE} it
 carries two extra layers after the bars: the white gaps
 (\code{geom_rect}) and the count labels (\code{geom_label}).
@@ -44,6 +44,8 @@ binary-match and the weighted mode.  The "all patients" bars are white in
 both arms.  The fill keys are \code{before_g0}, \code{matched_g0} (or
 \code{weighted_g0}) for the arm above the axis and \code{before_g1},
 \code{matched_g1} (or \code{weighted_g1}) for the arm below.
+In the weighted mode a filled bar is a sum of weights, which can be taller
+than the white head count of its bin and then covers it.
 
 The fill legend reads \code{"<group>, all"} and \code{"<group>, matched"}
 (or \code{", weighted"}) from \code{group_labels}.
