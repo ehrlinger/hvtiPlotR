@@ -524,8 +524,8 @@ test_that("default fills do not need distinct group labels", {
 test_that("a caller's scale_fill_manual replaces the default fills", {
   mh <- suppressMessages(hv_mirror_hist(sample_mirror_histogram_data(n = 200)))
   p  <- suppressMessages(plot(mh) + ggplot2::scale_fill_manual(
-    values = c(before_g0 = "grey", before_g1 = "grey",
+    values = c(before_g0 = "gray", before_g1 = "gray",
                matched_g0 = "black", matched_g1 = "black")))
   sc <- ggplot2::ggplot_build(p)$plot$scales$get_scales("fill")
-  expect_equal(unname(sc$map(c("before_g0", "matched_g1"))), c("grey", "black"))
+  expect_equal(unname(sc$map(c("before_g0", "matched_g1"))), c("gray", "black"))
 })
