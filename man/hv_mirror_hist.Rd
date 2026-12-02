@@ -32,8 +32,10 @@ warning until hvtiPlotR 2.9.0.}
 (1 = matched). Default \code{"match"}.}
 
 \item{group_levels}{Length-2 vector of the two values in
-\code{group_col} (control first, treated second).
-Default \code{c(0, 1)}.}
+\code{group_col}.  The first is drawn above the axis (positive \code{y}
+in \code{$data}, fill keys ending \code{_g0}), the second below it
+(negative \code{y}, keys ending \code{_g1}).  Order it to put the arm
+you want on top first.  Default \code{c(0, 1)}.}
 
 \item{group_labels}{Length-2 character vector of display labels
 corresponding to \code{group_levels}.  Required: the old default
@@ -88,8 +90,9 @@ downstream diagnostics.}
 }
 \description{
 Validates and assembles propensity-score distributions for a mirrored
-histogram comparing a treated group (bars above the axis) and a control
-group (bars below the axis), with optional matched and unmatched shading.
+histogram comparing two groups: the first of \code{group_levels} is drawn
+above the axis and the second below it, with the matched (or weighted)
+patients shaded over all patients.
 Returns an \code{hv_mirror_hist} object; call \code{\link{plot.hv_mirror_hist}}
 on the result to obtain a bare \code{ggplot2} object.
 }
@@ -109,6 +112,12 @@ p <- plot(mh)
 p +
   ggplot2::labs(x = "Propensity Score (\%)", y = "Count") +
   theme_hv_poster()
+
+# The first of group_levels is drawn above the axis: reverse both
+# vectors to put TF-TAVR on top
+mh_rev <- hv_mirror_hist(dta, group_col = "tavr", group_levels = c(1, 0),
+                         group_labels = c("TF-TAVR", "SAVR"))
+plot(mh_rev)
 
 }
 \seealso{

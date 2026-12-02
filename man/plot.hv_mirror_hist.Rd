@@ -8,22 +8,7 @@
 }
 \arguments{
 \item{x}{An \code{hv_mirror_hist} object from
-\code{\link{hv_mirror_hist}}.
-The fill legend reads \code{"<group>, all"} and \code{"<group>, matched"}
-(or \code{", weighted"}) from \code{group_labels}.  A
-\code{scale_fill_manual()} you add replaces that scale; pass
-\code{labels = x$meta$fill_labels} to keep the readable labels.
-
-When one arm piles into a single bin (say 648 of 685 patients at a score
-of 95 to 100\\%), that bar flattens the rest of the figure and the small
-arm and the matched bars cannot be read.  \code{split_tall = TRUE} sizes
-the y-axis to the tallest bar of the matched (or weighted) layers or of the
-arm whose tallest bar is smaller, times \code{split_mult}.  Any taller
-"all patients" bar is clipped at the panel edge, cut by a white gap, and
-labeled with its full count on a white label.  The limits are set with
-\code{\link[ggplot2]{coord_cartesian}}, which clips a bar instead of
-dropping it, so do not add \code{ylim()} or scale limits on top; a
-\code{scale_y_continuous(labels = abs)} without limits is safe.}
+\code{\link{hv_mirror_hist}}.}
 
 \item{alpha}{Bar transparency in \eqn{[0,1]}.  Default \code{0.8}.}
 
@@ -45,10 +30,38 @@ carries two extra layers after the bars: the white gaps
 }
 \description{
 Builds a bare mirrored-histogram \code{ggplot2} object from an
-\code{\link{hv_mirror_hist}} data object.  Bars for the treated group
-appear above the x-axis; bars for the control group appear below.  Matched
-or weighted patients are shown in a contrasting shade.  Compose with
-\code{+} to add color scales, axis labels, and \code{\link{theme_hv_manuscript}}.
+\code{\link{hv_mirror_hist}} data object.  Bars for the first of
+\code{group_levels} appear above the x-axis; bars for the second appear
+below.  Every patient is drawn as a white, outlined bar, and the matched
+(or weighted) patients are filled over it in their arm's color, so the
+figure reads as matched against unmatched.  Compose with \code{+} to add
+axis labels and \code{\link{theme_hv_manuscript}}.
+}
+\details{
+The default fills take the arm colors from \code{\link{hv_group_palette}}:
+red for the arm above the axis and blue for the arm below, in both the
+binary-match and the weighted mode.  The "all patients" bars are white in
+both arms.  The fill keys are \code{before_g0}, \code{matched_g0} (or
+\code{weighted_g0}) for the arm above the axis and \code{before_g1},
+\code{matched_g1} (or \code{weighted_g1}) for the arm below.
+
+The fill legend reads \code{"<group>, all"} and \code{"<group>, matched"}
+(or \code{", weighted"}) from \code{group_labels}.
+\code{\link{theme_hv_manuscript}} hides it, so say in the caption what the
+white and the filled bars are.  A \code{scale_fill_manual()} you add
+replaces the default scale, and ggplot2 says so in a message; pass
+\code{labels = x$meta$fill_labels} to keep the readable labels.
+
+When one arm piles into a single bin (say 648 of 685 patients at a score
+of 95 to 100\\%), that bar flattens the rest of the figure and the small
+arm and the matched bars cannot be read.  \code{split_tall = TRUE} sizes
+the y-axis to the tallest bar of the matched (or weighted) layers or of the
+arm whose tallest bar is smaller, times \code{split_mult}.  Any taller
+"all patients" bar is clipped at the panel edge, cut by a white gap, and
+labeled with its full count on a white label.  The limits are set with
+\code{\link[ggplot2]{coord_cartesian}}, which clips a bar instead of
+dropping it, so do not add \code{ylim()} or scale limits on top; a
+\code{scale_y_continuous(labels = abs)} without limits is safe.
 }
 \examples{
 dta <- sample_mirror_histogram_data(n = 500)

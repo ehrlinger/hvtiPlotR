@@ -478,3 +478,54 @@ test_that("effective_n_by_group is 0, not NaN, for an all-zero-weight group", {
   expect_equal(as.numeric(diag$effective_n_by_group[["0"]]), 0)
   expect_false(any(is.nan(diag$effective_n_by_group)))
 })
+
+# ---- which side, and default fills ---------------------------------------
+
+side_data <- function() {
+  data.frame(g = rep(c("A", "B"), c(300, 30)),
+             p = c(seq(0.5, 1, length.out = 300), seq(0, 0.6, length.out = 30)),
+             m = rep(c(1L, 0L), c(20, 310)))
+}
+
+test_that("the first of group_levels is drawn above the axis, the second below", {
+  mh <- hv_mirror_hist(side_data(), "p", "g", "m",
+                       group_levels = c("B", "A"), group_labels = c("B", "A"))
+  d <- mh$data
+  expect_true(all(d$y[d$group == "B"] >= 0))
+  expect_true(all(d$y[d$group == "A"] <= 0))
+  expect_equal(sum(d$y[d$group == "B" & d$layer == "Before"]), 30)
+  expect_equal(sum(d$y[d$group == "A" & d$layer == "Before"]), -300)
+  expect_setequal(unique(d$fill_key[d$group == "B"]), c("before_g0", "matched_g0"))
+})
+
+test_that("default fills: everyone white, matched in the arm's group color", {
+  mh  <- suppressMessages(hv_mirror_hist(sample_mirror_histogram_data(n = 200)))
+  sc  <- ggplot2::ggplot_build(plot(mh))$plot$scales$get_scales("fill")
+  pal <- unname(hv_group_palette(c("first", "second")))
+  keys <- c("before_g0", "before_g1", "matched_g0", "matched_g1")
+  expect_equal(unname(sc$map(keys)), c("white", "white", pal))
+})
+
+test_that("default fills in weighted mode: everyone white, weighted in arm color", {
+  dta <- sample_mirror_histogram_data(n = 200, add_weights = TRUE)
+  mh  <- suppressMessages(hv_mirror_hist(dta, weight_col = "mt_wt"))
+  sc  <- ggplot2::ggplot_build(plot(mh))$plot$scales$get_scales("fill")
+  pal <- unname(hv_group_palette(c("first", "second")))
+  keys <- c("before_g0", "before_g1", "weighted_g0", "weighted_g1")
+  expect_equal(unname(sc$map(keys)), c("white", "white", pal))
+})
+
+test_that("default fills do not need distinct group labels", {
+  mh <- hv_mirror_hist(side_data(), "p", "g", "m",
+                       group_levels = c("A", "B"), group_labels = c("Arm", "Arm"))
+  expect_s3_class(plot(mh), "ggplot")
+})
+
+test_that("a caller's scale_fill_manual replaces the default fills", {
+  mh <- suppressMessages(hv_mirror_hist(sample_mirror_histogram_data(n = 200)))
+  p  <- suppressMessages(plot(mh) + ggplot2::scale_fill_manual(
+    values = c(before_g0 = "grey", before_g1 = "grey",
+               matched_g0 = "black", matched_g1 = "black")))
+  sc <- ggplot2::ggplot_build(p)$plot$scales$get_scales("fill")
+  expect_equal(unname(sc$map(c("before_g0", "matched_g1"))), c("grey", "black"))
+})
