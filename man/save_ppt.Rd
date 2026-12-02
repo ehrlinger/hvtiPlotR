@@ -176,6 +176,7 @@ save_ppt(
   slide_titles = "Fuel Economy by Weight"
 )
 
+\donttest{
 # List of plots — one slide per plot, individual titles
 p2 <- ggplot(mtcars, aes(x = factor(cyl), y = mpg)) +
   geom_boxplot() +
@@ -280,6 +281,7 @@ save_ppt(
   slide_titles = c("Small y-axis", "Big y-axis"),
   panel_box    = list(width = 8.88, height = 4.51, left = 2.58, top = 1.63)
 )
+}
 
 # Sizing advice: with `fit = TRUE` (the default) a plot whose chrome
 # would leave the slide or cross the title has its text reduced until it
