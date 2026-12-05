@@ -12,6 +12,7 @@
   label_hjust = -0.05,
   group_labels = NULL,
   alpha = NULL,
+  flow_fill = c("source", "destination"),
   ...
 )
 }
@@ -38,6 +39,13 @@ show the bare column name. Default \code{NULL} (bare column names).}
 \code{flow_alpha} and \code{label_alpha} (back-compatibility) and emits a
 message steering you to the two new arguments. Default \code{NULL}.}
 
+\item{flow_fill}{Which cluster colors a flow ribbon. \code{"source"} (the
+default) fills each ribbon with the color of the node it leaves, as
+earlier releases did. \code{"destination"} fills it with the color of the node
+it enters, so a ribbon arriving at cluster A at K = 7 reads as A rather
+than as the K = 6 cluster it came from. Node boxes and labels keep their
+own color either way.}
+
 \item{...}{Ignored; present for S3 consistency.}
 }
 \value{
@@ -60,6 +68,11 @@ if (requireNamespace("ggsankey", quietly = TRUE)) {
 
   # Subset to K = 2 to 6
   plot(hv_sankey(dta, cluster_cols = paste0("C", 2:6))) +
+    ggplot2::labs(x = NULL) +
+    theme_hv_poster()
+
+  # Color each ribbon by the cluster it flows into
+  plot(hv_sankey(dta), flow_fill = "destination") +
     ggplot2::labs(x = NULL) +
     theme_hv_poster()
 }
