@@ -1,5 +1,46 @@
 # Changelog
 
+## hvtiPlotR 2.8.27
+
+- The vignette’s author link pointed at a retired Lerner staff page that
+  now redirects to a 404; it points at the author’s ORCID record
+  instead.
+
+- [`save_ppt()`](https://ehrlinger.github.io/hvtiPlotR/reference/save_ppt.md)’s
+  examples run only the first deck under `R CMD check`; the six that
+  follow are in `\donttest{}`, which
+  [`example()`](https://rdrr.io/r/utils/example.html) still runs. All
+  seven came close to the check’s 5-second limit for an example.
+
+- [`plot.hv_mirror_hist()`](https://ehrlinger.github.io/hvtiPlotR/reference/plot.hv_mirror_hist.md)
+  draws every patient as a white, outlined bar and fills the matched (or
+  weighted) patients in their arm’s color from
+  [`hv_group_palette()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_group_palette.md),
+  red above the axis and blue below, so a mirror histogram reads as
+  matched against unmatched. It drew ggplot2’s default hue palette,
+  which colored the unmatched patients salmon and green and made them
+  look like two more groups. The weighted IPTW mode takes the same
+  fills. A
+  [`scale_fill_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html)
+  added to the plot still replaces them; the global
+  `ggplot2.discrete.fill` option no longer does.
+
+- [`hv_mirror_hist()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_mirror_hist.md)’s
+  help page had the sides reversed. The first of `group_levels` is drawn
+  above the axis and the second below, as the code always drew it; the
+  help page said “control first, treated second” with the treated bars
+  above. The help page, the
+  [`print()`](https://rdrr.io/r/base/print.html) method (which labeled
+  the first group “control”) and a new test now agree with the drawing,
+  so no existing figure moves.
+
+- [`plot.hv_sankey()`](https://ehrlinger.github.io/hvtiPlotR/reference/plot.hv_sankey.md)
+  takes `flow_fill`. The default, `"source"`, colors each ribbon by the
+  cluster it leaves, as before. `"destination"` colors it by the cluster
+  it enters, so a ribbon from F at K = 6 that arrives at A at K = 7
+  reads as A rather than as F. Node boxes and labels keep their own
+  colors either way.
+
 ## hvtiPlotR 2.8.26
 
 - [`hv_survival()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_survival.md)

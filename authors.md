@@ -11,12 +11,12 @@ Source:
 
 Ehrlinger J (2026). *hvtiPlotR: HVTI Themes and Clinical Plot Functions
 for the Cleveland Clinic Heart & Vascular Institute*. R package version
-2.8.26, <https://github.com/ehrlinger/hvtiPlotR>.
+2.8.27, <https://github.com/ehrlinger/hvtiPlotR>.
 
     @Manual{,
       title = {hvtiPlotR: HVTI Themes and Clinical Plot Functions for the Cleveland Clinic Heart & Vascular Institute},
       author = {John Ehrlinger},
       year = {2026},
-      note = {R package version 2.8.26},
+      note = {R package version 2.8.27},
       url = {https://github.com/ehrlinger/hvtiPlotR},
     }

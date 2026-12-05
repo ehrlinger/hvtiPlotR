@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">hvtiPlotR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.8.26</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.8.27</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,6 +53,14 @@
       <small>Source: <a href="https://github.com/ehrlinger/hvtiPlotR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.8.27" id="hvtiplotr-2827">hvtiPlotR 2.8.27<a class="anchor" aria-label="anchor" href="#hvtiplotr-2827"></a></h2>
+<ul><li><p>The vignette’s author link pointed at a retired Lerner staff page that now redirects to a 404; it points at the author’s ORCID record instead.</p></li>
+<li><p><code><a href="../reference/save_ppt.html">save_ppt()</a></code>’s examples run only the first deck under <code>R CMD check</code>; the six that follow are in <code>\donttest{}</code>, which <code><a href="https://rdrr.io/r/utils/example.html" class="external-link">example()</a></code> still runs. All seven came close to the check’s 5-second limit for an example.</p></li>
+<li><p><code><a href="../reference/plot.hv_mirror_hist.html">plot.hv_mirror_hist()</a></code> draws every patient as a white, outlined bar and fills the matched (or weighted) patients in their arm’s color from <code><a href="../reference/hv_group_palette.html">hv_group_palette()</a></code>, red above the axis and blue below, so a mirror histogram reads as matched against unmatched. It drew ggplot2’s default hue palette, which colored the unmatched patients salmon and green and made them look like two more groups. The weighted IPTW mode takes the same fills. A <code><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_fill_manual()</a></code> added to the plot still replaces them; the global <code>ggplot2.discrete.fill</code> option no longer does.</p></li>
+<li><p><code><a href="../reference/hv_mirror_hist.html">hv_mirror_hist()</a></code>’s help page had the sides reversed. The first of <code>group_levels</code> is drawn above the axis and the second below, as the code always drew it; the help page said “control first, treated second” with the treated bars above. The help page, the <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> method (which labeled the first group “control”) and a new test now agree with the drawing, so no existing figure moves.</p></li>
+<li><p><code><a href="../reference/plot.hv_sankey.html">plot.hv_sankey()</a></code> takes <code>flow_fill</code>. The default, <code>"source"</code>, colors each ribbon by the cluster it leaves, as before. <code>"destination"</code> colors it by the cluster it enters, so a ribbon from F at K = 6 that arrives at A at K = 7 reads as A rather than as F. Node boxes and labels keep their own colors either way.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.8.26" id="hvtiplotr-2826">hvtiPlotR 2.8.26<a class="anchor" aria-label="anchor" href="#hvtiplotr-2826"></a></h2>
 <ul><li>
