@@ -1,5 +1,7 @@
 # hvtiPlotR 2.8.27
 
+* The vignette's author link pointed at a retired Lerner staff page that now redirects to a 404; it points at the author's ORCID record instead.
+
 * `save_ppt()`'s examples run only the first deck under `R CMD check`; the six that follow are in `\donttest{}`, which `example()` still runs. All seven came close to the check's 5-second limit for an example.
 
 * `plot.hv_mirror_hist()` draws every patient as a white, outlined bar and fills the matched (or weighted) patients in their arm's color from `hv_group_palette()`, red above the axis and blue below, so a mirror histogram reads as matched against unmatched. It drew ggplot2's default hue palette, which colored the unmatched patients salmon and green and made them look like two more groups. The weighted IPTW mode takes the same fills. A `scale_fill_manual()` added to the plot still replaces them; the global `ggplot2.discrete.fill` option no longer does.
