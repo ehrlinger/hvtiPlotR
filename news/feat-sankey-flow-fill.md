@@ -1,0 +1,1 @@
+* `plot.hv_sankey()` takes `flow_fill`. The default, `"source"`, colors each ribbon by the cluster it leaves, as before. `"destination"` colors it by the cluster it enters, so a ribbon from F at K = 6 that arrives at A at K = 7 reads as A rather than as F. Node boxes and labels keep their own colors either way.

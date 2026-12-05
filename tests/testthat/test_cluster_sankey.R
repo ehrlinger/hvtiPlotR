@@ -306,6 +306,105 @@ test_that("plot.hv_sankey warns on group_labels names matching no column", {
   )
 })
 
+# ============================================================================
+# plot.hv_sankey flow_fill
+# ============================================================================
+
+# Built flow and node layers, found by geom rather than by position.
+sankey_built_layers <- function(p) {
+  b     <- ggplot2::ggplot_build(p)
+  geoms <- vapply(p$layers, function(l) class(l$geom)[1L], character(1L))
+  list(flow = b$data[[which(geoms == "GeomPolygon")]],
+       node = b$data[[which(geoms == "GeomRect")]])
+}
+
+# For each flow ribbon, the fill of the node box at its start or end.
+sankey_end_node_fill <- function(flow, node, end = c("start", "end")) {
+  end <- match.arg(end)
+  vapply(split(flow, flow$group), function(g) {
+    if (end == "end") {
+      xe <- g$xmin_end[1L]
+      ye <- (g$flow_end_ymax[1L] + g$flow_end_ymin[1L]) / 2
+      box <- node[abs(node$xmin - xe) < 1e-8 & node$ymin <= ye & node$ymax >= ye, ]
+    } else {
+      xe <- g$xmax[1L]
+      ye <- (g$flow_start_ymax[1L] + g$flow_start_ymin[1L]) / 2
+      box <- node[abs(node$xmax - xe) < 1e-8 & node$ymin <= ye & node$ymax >= ye, ]
+    }
+    if (nrow(box) != 1L) NA_character_ else box$fill
+  }, character(1L))
+}
+
+sankey_flow_fill <- function(flow) {
+  vapply(split(flow$fill, flow$group), `[`, character(1L), 1L)
+}
+
+test_that("default flow_fill colors each ribbon by the node it leaves", {
+  skip_if_not_installed("ggsankey")
+  dta <- sample_cluster_sankey_data(n = 300, seed = 42)
+  ly  <- sankey_built_layers(plot(hv_sankey(dta)))
+  expect_identical(sankey_flow_fill(ly$flow),
+                   sankey_end_node_fill(ly$flow, ly$node, "start"))
+})
+
+test_that("flow_fill = 'source' is the default and leaves the plot unchanged", {
+  skip_if_not_installed("ggsankey")
+  dta <- sample_cluster_sankey_data(n = 300, seed = 42)
+  sn  <- hv_sankey(dta)
+  a   <- sankey_built_layers(plot(sn))
+  b   <- sankey_built_layers(plot(sn, flow_fill = "source"))
+  expect_identical(a, b)
+})
+
+test_that("flow_fill = 'destination' colors each ribbon by the node it enters", {
+  skip_if_not_installed("ggsankey")
+  dta  <- sample_cluster_sankey_data(n = 300, seed = 42)
+  sn   <- hv_sankey(dta)
+  src  <- sankey_built_layers(plot(sn))
+  dst  <- sankey_built_layers(plot(sn, flow_fill = "destination"))
+  fill <- sankey_flow_fill(dst$flow)
+  expect_false(anyNA(fill))
+  expect_identical(fill, sankey_end_node_fill(dst$flow, dst$node, "end"))
+  # A ribbon that changes cluster now takes a different color than before
+  expect_false(identical(fill, sankey_flow_fill(src$flow)))
+  # Ribbon geometry and node boxes are untouched; only the flow fill moves
+  expect_identical(dst$node, src$node)
+  expect_identical(dst$flow[setdiff(names(dst$flow), "fill")],
+                   src$flow[setdiff(names(src$flow), "fill")])
+})
+
+test_that("flow_fill = 'destination' plot carries data in every layer", {
+  skip_if_not_installed("ggsankey")
+  dta <- sample_cluster_sankey_data(n = 100, seed = 1)
+  expect_plot_has_data(plot(hv_sankey(dta), flow_fill = "destination"),
+                       geoms = c("GeomVline", "GeomPolygon", "GeomRect"))
+})
+
+test_that("flow_fill = 'destination' works on a column subset with a custom palette", {
+  skip_if_not_installed("ggsankey")
+  dta <- sample_cluster_sankey_data(n = 200, seed = 1)
+  sn  <- hv_sankey(dta, cluster_cols = c("C3", "C4", "C5"),
+                   node_colors = c(A = "#000000", B = "#FFFFFF"))
+  ly  <- sankey_built_layers(plot(sn, flow_fill = "destination"))
+  expect_identical(sankey_flow_fill(ly$flow),
+                   sankey_end_node_fill(ly$flow, ly$node, "end"))
+})
+
+test_that("an unknown flow_fill is an error", {
+  skip_if_not_installed("ggsankey")
+  dta <- sample_cluster_sankey_data(n = 100, seed = 1)
+  expect_error(plot(hv_sankey(dta), flow_fill = "target"), "should be one of")
+})
+
+test_that("destination stat fails loudly when ggsankey's flow count does not match", {
+  # A stand-in parent that drops every flow, as an incompatible ggsankey might
+  base <- ggplot2::ggproto("StatNoFlows", ggplot2::Stat,
+                           setup_data = function(data, params) data[0L, , drop = FALSE])
+  st   <- hvtiPlotR:::.sankey_dest_flow_stat(base)
+  dat  <- data.frame(PANEL = factor(1), x = 1, next_x = 2, node = "A", next_node = "B")
+  expect_error(st$setup_data(dat, list()), "not supported")
+})
+
 # ---------------------------------------------------------------------------
 # print.hv_sankey coverage
 # ---------------------------------------------------------------------------

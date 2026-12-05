@@ -202,6 +202,37 @@ sample_cluster_sankey_data <- function(
 }
 
 # ---------------------------------------------------------------------------
+# Internal: flow stat that fills each ribbon by the node it enters.
+#
+# Mapping `fill = next_node` cannot work: ggsankey's flow stat collapses its
+# input to one row per node with group_by_all(), so a fill that varies within
+# a node would split the node into several stacked boxes. Instead this
+# subclass keeps `fill = node` for the stat and replaces `fill` on its output.
+# The parent drops `next_node`, but returns one row per distinct
+# (x, node, next_x, next_node) flow, sorted by (x, next_x, next_node). Rows
+# that tie on that key differ only in their source node and share the same
+# next_node, so sorting the distinct flow keys the same way gives each output
+# row its destination. The row count is checked so a change in ggsankey's
+# output fails loudly rather than coloring ribbons wrongly.
+.sankey_dest_flow_stat <- function(base) {
+  ggplot2::ggproto("StatHvSankeyFlowDest", base,
+    setup_data = function(self, data, params) {
+      out  <- ggplot2::ggproto_parent(base, self)$setup_data(data, params)
+      keep <- !is.na(data$node) & !is.na(data$next_x) & !is.na(data$next_node)
+      keys <- unique(data[keep, c("PANEL", "x", "next_x", "node", "next_node"), drop = FALSE])
+      keys <- keys[order(as.integer(keys$PANEL), as.numeric(keys$x), as.numeric(keys$next_x),
+                         keys$next_node, method = "radix"), , drop = FALSE]
+      if (nrow(keys) != nrow(out))
+        stop("plot.hv_sankey(flow_fill = \"destination\"): ggsankey returned ",
+             nrow(out), " flows for ", nrow(keys), " distinct transitions; ",
+             "this ggsankey version is not supported.", call. = FALSE)
+      out$fill <- keys$next_node
+      out
+    }
+  )
+}
+
+# ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
 
@@ -389,6 +420,12 @@ print.hv_sankey <- function(x, ...) {
 #' @param alpha       \strong{Deprecated.} If supplied, sets both
 #'   \code{flow_alpha} and \code{label_alpha} (back-compatibility) and emits a
 #'   message steering you to the two new arguments. Default \code{NULL}.
+#' @param flow_fill   Which cluster colors a flow ribbon. `"source"` (the
+#'   default) fills each ribbon with the color of the node it leaves, as
+#'   earlier releases did. `"destination"` fills it with the color of the node
+#'   it enters, so a ribbon arriving at cluster A at K = 7 reads as A rather
+#'   than as the K = 6 cluster it came from. Node boxes and labels keep their
+#'   own color either way.
 #' @param ...         Ignored; present for S3 consistency.
 #'
 #' @return A \code{\link[ggplot2]{ggplot}} object using \pkg{ggsankey} geoms.
@@ -409,6 +446,11 @@ print.hv_sankey <- function(x, ...) {
 #'   plot(hv_sankey(dta, cluster_cols = paste0("C", 2:6))) +
 #'     ggplot2::labs(x = NULL) +
 #'     theme_hv_poster()
+#'
+#'   # Color each ribbon by the cluster it flows into
+#'   plot(hv_sankey(dta), flow_fill = "destination") +
+#'     ggplot2::labs(x = NULL) +
+#'     theme_hv_poster()
 #' }
 #'
 #' @importFrom ggplot2 ggplot aes geom_vline labs scale_fill_manual scale_x_discrete theme element_blank
@@ -421,6 +463,7 @@ plot.hv_sankey <- function(x,
                               label_hjust  = -0.05,
                               group_labels = NULL,
                               alpha        = NULL,
+                              flow_fill    = c("source", "destination"),
                               ...) {
   if (!requireNamespace("ggsankey", quietly = TRUE)) {
     stop(
@@ -440,6 +483,7 @@ plot.hv_sankey <- function(x,
   }
   .check_alpha(flow_alpha)
   .check_alpha(label_alpha)
+  flow_fill <- match.arg(flow_fill)
 
   if (!is.null(group_labels)) {
     if (!(is.character(group_labels) && !is.null(names(group_labels))))
@@ -462,6 +506,12 @@ plot.hv_sankey <- function(x,
     else cc
   }, character(1L))
 
+  # geom_sankey() returns a flow layer and a node layer that share one
+  # mapping, so the destination color is set after the flow stat runs.
+  sankey_layers <- ggsankey::geom_sankey(alpha = flow_alpha)
+  if (flow_fill == "destination")
+    sankey_layers$flow$stat <- .sankey_dest_flow_stat(sankey_layers$flow$stat)
+
   p <- ggplot2::ggplot(
     san_dta,
     ggplot2::aes(
@@ -477,7 +527,7 @@ plot.hv_sankey <- function(x,
       linetype = "dashed",
       alpha    = flow_alpha
     ) +
-    ggsankey::geom_sankey(alpha = flow_alpha) +
+    sankey_layers +
     ggsankey::geom_sankey_label(
       ggplot2::aes(
         label = ggplot2::after_stat(
