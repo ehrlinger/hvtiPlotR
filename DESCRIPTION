@@ -1,8 +1,8 @@
 Package: hvtiPlotR
 Type: Package
 Title: HVTI Themes and Clinical Plot Functions for the Cleveland Clinic Heart & Vascular Institute
-Version: 2.8.26
-Date: 2026-12-01
+Version: 2.8.27
+Date: 2026-12-05
 Authors@R: c(
     person(
       "John", "Ehrlinger",
