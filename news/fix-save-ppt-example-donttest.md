@@ -1,1 +1,0 @@
-* `save_ppt()`'s examples run only the first deck under `R CMD check`; the six that follow are in `\donttest{}`, which `example()` still runs. All seven came close to the check's 5-second limit for an example.
