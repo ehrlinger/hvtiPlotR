@@ -58,6 +58,16 @@ Draws a cluster stability Sankey diagram using \pkg{ggsankey} geoms.
 \strong{Requires the \pkg{ggsankey} package.}  Install with:
 \preformatted{remotes::install_github("davidsjoberg/ggsankey")}
 }
+\details{
+The x scale leaves extra room right of the last column, where its
+node labels hang. The room grows with the number of columns and with
+\code{label_size}, sized for a figure about 6.5 in wide; a much narrower
+figure may need a larger \code{expand} on the x scale. The y axis (text, ticks, line and title) is dropped:
+the vertical position is ggsankey's stacking coordinate and has no
+meaning for a reader. It is removed with \code{guides(y = "none")}, so it
+stays off when a complete theme such as \code{\link{theme_hv_manuscript}}
+is added afterwards.
+}
 \examples{
 dta <- sample_cluster_sankey_data(n = 300, seed = 42)
 

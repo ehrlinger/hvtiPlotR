@@ -428,6 +428,15 @@ print.hv_sankey <- function(x, ...) {
 #'   own color either way.
 #' @param ...         Ignored; present for S3 consistency.
 #'
+#' @details The x scale leaves extra room right of the last column, where its
+#'   node labels hang. The room grows with the number of columns and with
+#'   \code{label_size}, sized for a figure about 6.5 in wide; a much narrower
+#'   figure may need a larger \code{expand} on the x scale. The y axis (text, ticks, line and title) is dropped:
+#'   the vertical position is ggsankey's stacking coordinate and has no
+#'   meaning for a reader. It is removed with \code{guides(y = "none")}, so it
+#'   stays off when a complete theme such as \code{\link{theme_hv_manuscript}}
+#'   is added afterwards.
+#'
 #' @return A \code{\link[ggplot2]{ggplot}} object using \pkg{ggsankey} geoms.
 #'   Compose with \code{scale_fill_manual()}, \code{labs()}, \code{theme()},
 #'   and \code{\link{theme_hv_manuscript}}.
@@ -506,6 +515,14 @@ plot.hv_sankey <- function(x,
     else cc
   }, character(1L))
 
+  # Node labels hang right of their column (hjust < 0), so the last column's
+  # labels need room past the panel edge or they are clipped. A label is a
+  # fixed physical width while the column spacing shrinks as columns are
+  # added, so the pad, in column units, grows with the column count and the
+  # label size: about 0.9 for eight columns at 8 pt on a 6.5 in figure, and
+  # never below 0.3 so a two-column plot is not mostly empty space.
+  right_pad <- max(0.3, 0.12 * (label_size / 8) * (length(cluster_cols) - 0.7))
+
   # geom_sankey() returns a flow layer and a node layer that share one
   # mapping, so the destination color is set after the flow stat runs.
   sankey_layers <- ggsankey::geom_sankey(alpha = flow_alpha)
@@ -549,9 +566,17 @@ plot.hv_sankey <- function(x,
     .suppress_deprecation(ggsankey::theme_sankey(base_size = 12)) +
     # a palette deleted from meta leaves ggplot2's default fills (#187)
     (if (!is.null(node_colors)) ggplot2::scale_fill_manual(values = node_colors)) +
-    ggplot2::scale_x_discrete(labels = x_labels) +
+    ggplot2::scale_x_discrete(
+      labels = x_labels,
+      expand = ggplot2::expansion(add = c(0.3, right_pad))
+    ) +
+    # The y position is ggsankey's stacking coordinate, centred on zero, and
+    # carries no meaning for a reader. Dropped through the guide and the
+    # label rather than theme(), so a complete theme added afterwards
+    # (theme_hv_manuscript() and friends) cannot bring it back.
+    ggplot2::guides(y = "none") +
     ggplot2::theme(legend.position = "none") +
-    ggplot2::labs(x = NULL)
+    ggplot2::labs(x = NULL, y = NULL)
 
   p
 }
