@@ -65,12 +65,12 @@ loc <- hv_ph_location(
   panel_width  = 10, panel_height = 5,
   panel_left   = 0.5, panel_top   = 1.5
 )
-# doc <- officer::read_pptx(template)
-# doc <- officer::add_slide(doc, layout = "Title and Content")
-# doc <- officer::ph_with(
-#   doc, rvg::dml(ggobj = p),
-#   location = do.call(officer::ph_location, loc)
-# )
+doc <- officer::read_pptx()
+doc <- officer::add_slide(doc, layout = "Title and Content")
+doc <- officer::ph_with(
+  doc, rvg::dml(ggobj = p),
+  location = do.call(officer::ph_location, loc)
+)
 
 }
 \seealso{

@@ -91,19 +91,16 @@ test_that("sample_cluster_sankey_data custom probs shifts cluster distribution",
 # ============================================================================
 
 test_that("hv_sankey returns an hv_data object", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   expect_s3_class(hv_sankey(dta), "hv_data")
 })
 
 test_that("plot(hv_sankey) returns a ggplot (all K = 2:9)", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   expect_s3_class(plot(hv_sankey(dta)), "ggplot")
 })
 
 test_that("plot(hv_sankey) layers carry data, including the reference lines", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   # The dashed vlines are mapped to the data here, not to a literal xintercept,
   # so they are held to the same standard as the flows they mark.
@@ -112,7 +109,6 @@ test_that("plot(hv_sankey) layers carry data, including the reference lines", {
 })
 
 test_that("plot(hv_sankey) works with a subset of cluster columns", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   expect_s3_class(
     plot(hv_sankey(dta, cluster_cols = c("C2", "C3", "C4"))),
@@ -121,7 +117,6 @@ test_that("plot(hv_sankey) works with a subset of cluster columns", {
 })
 
 test_that("plot(hv_sankey) is composable with + operator", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   p   <- plot(hv_sankey(dta)) + ggplot2::labs(x = "Number of clusters (K)")
   expect_s3_class(p, "ggplot")
@@ -129,14 +124,12 @@ test_that("plot(hv_sankey) is composable with + operator", {
 })
 
 test_that("plot(hv_sankey) is composable with theme_hv_manuscript()", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   p   <- plot(hv_sankey(dta)) + theme_hv_manuscript()
   expect_s3_class(p, "ggplot")
 })
 
 test_that("hv_sankey errors when data is not a data frame", {
-  skip_if_not_installed("ggsankey")
   expect_error(
     hv_sankey(list(C2 = "A", C3 = "A")),
     "data.frame|data frame"
@@ -144,7 +137,6 @@ test_that("hv_sankey errors when data is not a data frame", {
 })
 
 test_that("hv_sankey errors when cluster_cols has fewer than 2 elements", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 50, seed = 1)
   expect_error(
     hv_sankey(dta, cluster_cols = "C2"),
@@ -153,7 +145,6 @@ test_that("hv_sankey errors when cluster_cols has fewer than 2 elements", {
 })
 
 test_that("hv_sankey errors when a cluster column is absent from data", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 50, seed = 1)
   expect_error(
     hv_sankey(dta, cluster_cols = c("C2", "nonexistent")),
@@ -166,7 +157,6 @@ test_that("hv_sankey errors when a cluster column is absent from data", {
 # ============================================================================
 
 test_that("hv_sankey long data has no NA nodes and covers all 9 labels", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 300, seed = 42)
   sn  <- hv_sankey(dta)
   expect_false(anyNA(sn$data$node))
@@ -185,7 +175,6 @@ test_that(".derive_node_order reproduces the canonical AVSD lineage order", {
 })
 
 test_that("explicit node_levels missing an observed label errors", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 200, seed = 1)
   expect_error(
     hv_sankey(dta, node_levels = LETTERS[1:8]),   # drops "I"
@@ -194,7 +183,6 @@ test_that("explicit node_levels missing an observed label errors", {
 })
 
 test_that("complete explicit node_levels is used verbatim", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 200, seed = 1)
   lev <- c("A", "B", "C", "D", "E", "F", "G", "H", "I")
   sn  <- hv_sankey(dta, node_levels = lev)
@@ -202,7 +190,6 @@ test_that("complete explicit node_levels is used verbatim", {
 })
 
 test_that("default node_colours map Tol muted in node_levels order", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 200, seed = 1)
   sn  <- hv_sankey(dta)
   expect_identical(names(sn$meta$node_colours), sn$meta$node_levels)
@@ -210,7 +197,6 @@ test_that("default node_colours map Tol muted in node_levels order", {
 })
 
 test_that("a partial named node_colors overrides only the labels it names", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 200, seed = 1)
   base <- hv_sankey(dta)$meta$node_colors
   sn   <- hv_sankey(dta, node_colors = c(G = "#CC79A7", F = "#E69F00"))
@@ -224,7 +210,6 @@ test_that("a partial named node_colors overrides only the labels it names", {
 })
 
 test_that("a full named node_colors past nine labels does not warn", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 200, seed = 1)
   dta$C9    <- as.character(dta$C9)
   dta$C9[1] <- "J"  # a tenth label, one past the default palette
@@ -239,7 +224,6 @@ test_that("a full named node_colors past nine labels does not warn", {
 # ============================================================================
 
 test_that("flow_alpha and label_alpha reach the corresponding layers", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   p   <- plot(hv_sankey(dta), flow_alpha = 0.4, label_alpha = 0.2)
   alphas <- vapply(p$layers, function(l) {
@@ -251,7 +235,6 @@ test_that("flow_alpha and label_alpha reach the corresponding layers", {
 })
 
 test_that("deprecated alpha sets both alphas and warns", {
-  skip_if_not_installed("ggsankey")
   local_fresh_deprecations()
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   expect_warning(p <- plot(hv_sankey(dta), alpha = 0.7), "deprecated",
@@ -265,7 +248,6 @@ test_that("deprecated alpha sets both alphas and warns", {
 })
 
 test_that("group_labels produce milestone x-axis labels for listed columns", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   p   <- plot(
     hv_sankey(dta),
@@ -278,7 +260,6 @@ test_that("group_labels produce milestone x-axis labels for listed columns", {
 })
 
 test_that("x scale leaves room right of the last column, growing with columns", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   right_add <- function(p) {
     e <- p$scales$get_scales("x")$expand
@@ -295,7 +276,6 @@ test_that("x scale leaves room right of the last column, growing with columns", 
 })
 
 test_that("y axis is dropped and stays dropped under a complete theme", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   p   <- plot(hv_sankey(dta))
   expect_null(p$labels$y)
@@ -323,7 +303,6 @@ test_that(".derive_node_order drops NA and covers all observed labels", {
 })
 
 test_that("plot.hv_sankey errors on unnamed group_labels", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   expect_error(
     plot(hv_sankey(dta), group_labels = c("2 groups", "5 groups")),
@@ -332,7 +311,6 @@ test_that("plot.hv_sankey errors on unnamed group_labels", {
 })
 
 test_that("plot.hv_sankey warns on group_labels names matching no column", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   expect_warning(
     plot(hv_sankey(dta), group_labels = c(C2 = "2 groups", CX = "nope")),
@@ -374,7 +352,6 @@ sankey_flow_fill <- function(flow) {
 }
 
 test_that("default flow_fill colors each ribbon by the node it leaves", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 300, seed = 42)
   ly  <- sankey_built_layers(plot(hv_sankey(dta)))
   expect_identical(sankey_flow_fill(ly$flow),
@@ -382,7 +359,6 @@ test_that("default flow_fill colors each ribbon by the node it leaves", {
 })
 
 test_that("flow_fill = 'source' is the default and leaves the plot unchanged", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 300, seed = 42)
   sn  <- hv_sankey(dta)
   a   <- sankey_built_layers(plot(sn))
@@ -391,7 +367,6 @@ test_that("flow_fill = 'source' is the default and leaves the plot unchanged", {
 })
 
 test_that("flow_fill = 'destination' colors each ribbon by the node it enters", {
-  skip_if_not_installed("ggsankey")
   dta  <- sample_cluster_sankey_data(n = 300, seed = 42)
   sn   <- hv_sankey(dta)
   src  <- sankey_built_layers(plot(sn))
@@ -408,14 +383,12 @@ test_that("flow_fill = 'destination' colors each ribbon by the node it enters", 
 })
 
 test_that("flow_fill = 'destination' plot carries data in every layer", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   expect_plot_has_data(plot(hv_sankey(dta), flow_fill = "destination"),
                        geoms = c("GeomVline", "GeomPolygon", "GeomRect"))
 })
 
 test_that("flow_fill = 'destination' works on a column subset with a custom palette", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 200, seed = 1)
   sn  <- hv_sankey(dta, cluster_cols = c("C3", "C4", "C5"),
                    node_colors = c(A = "#000000", B = "#FFFFFF"))
@@ -425,18 +398,17 @@ test_that("flow_fill = 'destination' works on a column subset with a custom pale
 })
 
 test_that("an unknown flow_fill is an error", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   expect_error(plot(hv_sankey(dta), flow_fill = "target"), "should be one of")
 })
 
-test_that("destination stat fails loudly when ggsankey's flow count does not match", {
-  # A stand-in parent that drops every flow, as an incompatible ggsankey might
+test_that("destination stat fails loudly when the flow count does not match", {
+  # A stand-in parent that drops every flow, as a broken flow stat might
   base <- ggplot2::ggproto("StatNoFlows", ggplot2::Stat,
                            setup_data = function(data, params) data[0L, , drop = FALSE])
   st   <- hvtiPlotR:::.sankey_dest_flow_stat(base)
   dat  <- data.frame(PANEL = factor(1), x = 1, next_x = 2, node = "A", next_node = "B")
-  expect_error(st$setup_data(dat, list()), "not supported")
+  expect_error(st$setup_data(dat, list()), "distinct transitions")
 })
 
 # ---------------------------------------------------------------------------
@@ -444,14 +416,12 @@ test_that("destination stat fails loudly when ggsankey's flow count does not mat
 # ---------------------------------------------------------------------------
 
 test_that("print.hv_sankey produces <hv_sankey> header", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   obj <- hv_sankey(dta)
   expect_output(print(obj), "<hv_sankey>")
 })
 
 test_that("print.hv_sankey returns x invisibly", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 100, seed = 1)
   obj <- hv_sankey(dta)
   ret <- withVisible(print(obj))

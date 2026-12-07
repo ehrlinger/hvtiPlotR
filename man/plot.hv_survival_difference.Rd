@@ -26,6 +26,12 @@ Renders a bare \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}} survival-differen
 \code{geom_hline(yintercept = 0)}, \code{scale_y_continuous()}, \code{labs()}, and
 \code{\link[=theme_hv_manuscript]{theme_hv_manuscript()}}.
 }
+\examples{
+sd <- hv_survival_difference(sample_survival_difference_data(),
+                             lower_col = "diff_lower", upper_col = "diff_upper")
+plot(sd) + theme_hv_manuscript()
+
+}
 \seealso{
 \code{\link[=hv_survival_difference]{hv_survival_difference()}}, \code{\link[=hv_nnt]{hv_nnt()}}, \code{\link[=theme_hv_manuscript]{theme_hv_manuscript()}}
 }

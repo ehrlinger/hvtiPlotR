@@ -569,6 +569,16 @@ print.hv_consort <- function(x, ...) {
 #'
 #' @seealso [hv_consort()], [save_ppt()]
 #'
+#' @examples
+#' cohort <- data.frame(
+#'   mrn = paste0("P", 1:50),
+#'   age = c(rep(12, 5), rep(60, 45))
+#' )
+#' tracker <- hv_consort_start(cohort, patient_id_col = "mrn") |>
+#'   hv_consort_exclude(label = "Analyzed", col = "excl_age",
+#'                      age < 18 ~ "Age < 18")
+#' plot(hv_consort(tracker))
+#'
 #' @export
 plot.hv_consort <- function(x, ...) {
   # The `consort` package prefixes exclusion labels with a bullet (U+2022).

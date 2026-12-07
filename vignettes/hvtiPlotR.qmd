@@ -338,8 +338,8 @@ if (requireNamespace("hvtiPlotR", quietly = TRUE)) {
 data(parametric, package = "hvtiPlotR")
 data(nonparametric, package = "hvtiPlotR")
 
-# Set a default hvtiPlotR plotting theme
-theme_set(hvtiPlotR::theme_hv_poster())
+# Set a default hvtiPlotR plotting theme; the old one is restored at the end
+old_theme <- theme_set(hvtiPlotR::theme_hv_poster())
 ```
 
 One advantage of ggplot2 is that figures can be built up in successive statements. This tutorial will make extensive use of this to demonstrate the process. Starting in this code chunk, we will save the intermediate objects in the ccf_plot variable. Here we create an empty ggplot2 figure that we will be adding to as we work through the commands in the `plot.sas` macro. We include the %plot() commands in the comments above the equivalent ggplot2 command for comparison.
@@ -647,6 +647,10 @@ save_ppt(
   file         = here::here("graphs", "presentation.pptx"),
   slide_titles = "Competing Risks"
 )
+```
+
+```{r restore-theme, include=FALSE}
+theme_set(old_theme)
 ```
 
 # Graphics rules to live by {#sec-rules}

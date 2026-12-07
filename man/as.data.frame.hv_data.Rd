@@ -24,3 +24,8 @@ carries for ggplot2 consumption. Lets callers use the standard
 \code{\link[base:as.data.frame]{base::as.data.frame()}} / \code{\link[base:data.frame]{base::data.frame()}} coercion in tidyverse
 pipelines instead of reaching for the \verb{$data} accessor.
 }
+\examples{
+cm <- hv_correlation_matrix(sample_correlation_data(), c("a1c", "glucose"))
+head(as.data.frame(cm))
+
+}

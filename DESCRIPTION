@@ -1,6 +1,6 @@
 Package: hvtiPlotR
 Type: Package
-Title: HVTI Themes and Clinical Plot Functions for the Cleveland Clinic Heart & Vascular Institute
+Title: Themes and Clinical Plot Functions for Cleveland Clinic Figures
 Version: 2.8.28
 Date: 2026-12-07
 Authors@R: c(
@@ -8,6 +8,11 @@ Authors@R: c(
       "John", "Ehrlinger",
       email = "john.ehrlinger@gmail.com",
       role = c("aut", "cre", "cph")
+    ),
+    person(
+      "David", "Sjoberg",
+      role = c("ctb", "cph"),
+      comment = "Sankey layers adapted from 'ggsankey'; see inst/COPYRIGHTS"
     )
   )
 License: GPL-3
@@ -16,19 +21,19 @@ URL: https://github.com/ehrlinger/hvtiPlotR, https://ehrlinger.github.io/hvtiPlo
 BugReports: https://github.com/ehrlinger/hvtiPlotR/issues
 Description: Themes, clinical plot constructors and methods for creating
     publication quality 'ggplot2' graphics in R that conform to the standards of Cardiovascular
-    Outcomes Registries and Research (CORR) within the Heart & Vascular Institute at the
-    Cleveland Clinic. Each figure type pairs a data constructor with a plot method, so that
+    Outcomes Registries and Research (CORR) within the Heart, Vascular and Thoracic Institute
+    (HVTI) at the Cleveland Clinic. Each figure type pairs a data constructor with a plot method, so that
     manuscript figures are consistent and reproducible rather than restyled by hand.
 Depends:
     R (>= 4.4.0)
 Imports:
     scales,
     consort (>= 0.2.0),
+    dplyr (>= 1.1.0),
     gdtools (>= 0.5.0),
     ggalluvial (>= 0.12.3),
     ggiraph (>= 0.9.5),
     ggplot2 (>= 4.0.0),
-    ggsankey,
     ggupset (>= 0.4.0),
     ggvenn,
     grid,
@@ -53,10 +58,10 @@ Suggests:
     svglite,
     xml2,
     cobalt (>= 5.0.0),
-    hvtiRpropensity
+    hvtiRpropensity (>= 0.2.3)
 Remotes:
-    davidsjoberg/ggsankey,
     ehrlinger/hvtiRpropensity
+Additional_repositories: https://ehrlinger.r-universe.dev
 VignetteBuilder: quarto
 SystemRequirements: Quarto command line tool
     (<https://github.com/quarto-dev/quarto-cli>)

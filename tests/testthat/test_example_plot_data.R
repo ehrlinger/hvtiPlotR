@@ -300,20 +300,19 @@ test_that("nnt_plot has data", {
 })
 
 # ============================================================================
-# hv_sankey — depends on ggsankey
+# hv_sankey
 # ============================================================================
 
-test_that("hv_sankey plot has alluvial layer data when ggsankey installed", {
-  skip_if_not_installed("ggsankey")
+test_that("hv_sankey plot has Sankey layer data", {
   dta <- sample_cluster_sankey_data(n = 80, seed = 1)
   sk  <- hv_sankey(dta)
-  # ggsankey's element_rect(size=) is deprecated upstream — silence it
-  suppressWarnings({
+  # the vendored theme passes linewidth, so no deprecation warning
+  expect_no_warning({
     p    <- plot(sk)
     rows <- layer_row_counts(p)
   })
   expect_s3_class(p, "ggplot")
-  # ggsankey's GeomSankey layers are not in our decorator list
+  # the Sankey layers are not in our decorator list
   expect_true(any(rows > 0L))
 })
 
