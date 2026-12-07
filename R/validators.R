@@ -243,22 +243,6 @@
 }
 
 #' @noRd
-# Evaluate `expr`, muffling only lifecycle deprecation warnings raised by a
-# dependency we do not control. Deliberately narrow: any other warning still
-# propagates, so this cannot mask a problem in our own code. A blanket
-# suppressWarnings() would.
-.suppress_deprecation <- function(expr) {
-  withCallingHandlers(
-    expr,
-    warning = function(w) {
-      if (inherits(w, "lifecycle_warning_deprecated") ||
-          grepl("deprecated", conditionMessage(w), fixed = TRUE))
-        invokeRestart("muffleWarning")
-    }
-  )
-}
-
-#' @noRd
 # Evaluate `expr`, muffling only the glyph-substitution warning R raises when
 # a graphics device cannot render a character (e.g. the bullet the `consort`
 # package puts in its exclusion labels, on pdf()/postscript()). The figure is

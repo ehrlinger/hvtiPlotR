@@ -8,6 +8,11 @@ Authors@R: c(
       "John", "Ehrlinger",
       email = "john.ehrlinger@gmail.com",
       role = c("aut", "cre", "cph")
+    ),
+    person(
+      "David", "Sjoberg",
+      role = c("ctb", "cph"),
+      comment = "Sankey layers adapted from 'ggsankey'; see inst/COPYRIGHTS"
     )
   )
 License: GPL-3
@@ -24,11 +29,11 @@ Depends:
 Imports:
     scales,
     consort (>= 0.2.0),
+    dplyr (>= 1.1.0),
     gdtools (>= 0.5.0),
     ggalluvial (>= 0.12.3),
     ggiraph (>= 0.9.5),
     ggplot2 (>= 4.0.0),
-    ggsankey,
     ggupset (>= 0.4.0),
     ggvenn,
     grid,
@@ -55,8 +60,8 @@ Suggests:
     cobalt (>= 5.0.0),
     hvtiRpropensity (>= 0.2.3)
 Remotes:
-    davidsjoberg/ggsankey,
     ehrlinger/hvtiRpropensity
+Additional_repositories: https://ehrlinger.r-universe.dev
 VignetteBuilder: quarto
 SystemRequirements: Quarto command line tool
     (<https://github.com/quarto-dev/quarto-cli>)

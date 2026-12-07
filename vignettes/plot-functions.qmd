@@ -1586,10 +1586,8 @@ K = 2 to 9); each band shows the fraction of patients whose assignment
 changes between consecutive K values. Node labels show the cluster letter
 and count.
 
-**Requires `ggsankey`** (not on CRAN):
-```r
-remotes::install_github("davidsjoberg/ggsankey")
-```
+The Sankey layers are adapted from David Sjoberg's `ggsankey` (MIT license)
+and ship with `hvtiPlotR`; there is nothing else to install.
 
 ## Sample data
 
@@ -1617,7 +1615,6 @@ supports.
 
 ```{r}
 #| label: sankey_default
-#| eval: !expr requireNamespace("ggsankey", quietly = TRUE)
 #| fig-width: 8
 #| fig-height: 5
 sk <- hv_sankey(dta_san)
@@ -1635,7 +1632,6 @@ pulled out in pink and orange.
 
 ```{r}
 #| label: sankey_custom_cols
-#| eval: !expr requireNamespace("ggsankey", quietly = TRUE)
 #| fig-width: 8
 #| fig-height: 5
 my_cols <- c(G = "#CC79A7", F = "#E69F00")
@@ -1653,7 +1649,6 @@ to focus the figure on, say, K = 2 to 6 for a manuscript panel.
 
 ```{r}
 #| label: sankey_subset
-#| eval: !expr requireNamespace("ggsankey", quietly = TRUE)
 #| fig-width: 6
 #| fig-height: 5
 sk_sub <- hv_sankey(dta_san, cluster_cols = paste0("C", 2:6))
