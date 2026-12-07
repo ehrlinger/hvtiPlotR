@@ -570,7 +570,7 @@ plot.hv_sankey <- function(x,
       labels = x_labels,
       expand = ggplot2::expansion(add = c(0.3, right_pad))
     ) +
-    # The y position is ggsankey's stacking coordinate, centred on zero, and
+    # The y position is ggsankey's stacking coordinate, centered on zero, and
     # carries no meaning for a reader. Dropped through the guide and the
     # label rather than theme(), so a complete theme added afterwards
     # (theme_hv_manuscript() and friends) cannot bring it back.
