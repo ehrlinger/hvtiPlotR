@@ -59,6 +59,8 @@ Suggests:
     xml2,
     cobalt (>= 5.0.0),
     hvtiRpropensity
+Remotes:
+    ehrlinger/hvtiRpropensity
 Additional_repositories: https://ehrlinger.r-universe.dev
 VignetteBuilder: quarto
 SystemRequirements: Quarto command line tool

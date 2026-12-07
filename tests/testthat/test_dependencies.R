@@ -1,6 +1,6 @@
 library(testthat)
 
-test_that("ggsankey is vendored, not a dependency, and no Remotes are needed", {
+test_that("ggsankey is vendored, not a dependency or a remote", {
   path <- system.file("DESCRIPTION", package = "hvtiPlotR")
   description <- read.dcf(path)
   fields <- intersect(c("Depends", "Imports", "Suggests", "LinkingTo"),
@@ -9,8 +9,11 @@ test_that("ggsankey is vendored, not a dependency, and no Remotes are needed", {
   deps <- sub("[ (].*$", "", trimws(deps))
 
   expect_false("ggsankey" %in% deps)
-  expect_false("Remotes" %in% colnames(description))
-  # hvtiRpropensity (Suggests) resolves from the r-universe instead
+  # hvtiRpropensity (Suggests) is not on CRAN: Remotes is what remotes and
+  # pak read for install_github(dependencies = TRUE), and
+  # Additional_repositories is what install.packages() and R CMD check read
+  remotes <- trimws(strsplit(description[1L, "Remotes"], ",")[[1L]])
+  expect_identical(remotes, "ehrlinger/hvtiRpropensity")
   expect_match(description[1L, "Additional_repositories"],
                "https://ehrlinger.r-universe.dev", fixed = TRUE)
 })
