@@ -84,6 +84,9 @@ jobs:
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
           rtools-version: '42'
+          # hvtiRpropensity (Suggests) is on the r-universe, not CRAN; pak
+          # does not read DESCRIPTION's Additional_repositories, so name it here.
+          extra-repositories: https://ehrlinger.r-universe.dev
 
       # The macOS gdtools binary links /opt/X11/lib/libXrender, and the
       # macos-latest image no longer ships XQuartz.
