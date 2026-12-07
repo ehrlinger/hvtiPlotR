@@ -1,9 +1,8 @@
 # Plot an hv_sankey object
 
-Draws a cluster stability Sankey diagram using ggsankey geoms.
-**Requires the ggsankey package.** Install with:
-
-    remotes::install_github("davidsjoberg/ggsankey")
+Draws a cluster stability Sankey diagram. The Sankey layers are adapted
+from the ggsankey package by David Sjoberg (MIT license) and ship with
+hvtiPlotR, so nothing else needs installing.
 
 ## Usage
 
@@ -74,8 +73,8 @@ plot(
 
 ## Value
 
-A [`ggplot`](https://ggplot2.tidyverse.org/reference/ggplot.html) object
-using ggsankey geoms. Compose with
+A [`ggplot`](https://ggplot2.tidyverse.org/reference/ggplot.html)
+object. Compose with
 [`scale_fill_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html),
 [`labs()`](https://ggplot2.tidyverse.org/reference/labs.html),
 [`theme()`](https://ggplot2.tidyverse.org/reference/theme.html), and
@@ -87,7 +86,7 @@ The x scale leaves extra room right of the last column, where its node
 labels hang. The room grows with the number of columns and with
 `label_size`, sized for a figure about 6.5 in wide; a much narrower
 figure may need a larger `expand` on the x scale. The y axis (text,
-ticks, line and title) is dropped: the vertical position is ggsankey's
+ticks, line and title) is dropped: the vertical position is the Sankey
 stacking coordinate and has no meaning for a reader. It is removed with
 `guides(y = "none")`, so it stays off when a complete theme such as
 [`theme_hv_manuscript`](https://ehrlinger.github.io/hvtiPlotR/reference/hvtiPlotR-themes.md)
@@ -103,20 +102,20 @@ is added afterwards.
 ``` r
 dta <- sample_cluster_sankey_data(n = 300, seed = 42)
 
-if (requireNamespace("ggsankey", quietly = TRUE)) {
-  plot(hv_sankey(dta)) +
-    ggplot2::labs(x = NULL, title = "Cluster Stability: K = 2 to 9") +
-    theme_hv_poster()
+plot(hv_sankey(dta)) +
+  ggplot2::labs(x = NULL, title = "Cluster Stability: K = 2 to 9") +
+  theme_hv_poster()
 
-  # Subset to K = 2 to 6
-  plot(hv_sankey(dta, cluster_cols = paste0("C", 2:6))) +
-    ggplot2::labs(x = NULL) +
-    theme_hv_poster()
 
-  # Color each ribbon by the cluster it flows into
-  plot(hv_sankey(dta), flow_fill = "destination") +
-    ggplot2::labs(x = NULL) +
-    theme_hv_poster()
-}
+# Subset to K = 2 to 6
+plot(hv_sankey(dta, cluster_cols = paste0("C", 2:6))) +
+  ggplot2::labs(x = NULL) +
+  theme_hv_poster()
+
+
+# Color each ribbon by the cluster it flows into
+plot(hv_sankey(dta), flow_fill = "destination") +
+  ggplot2::labs(x = NULL) +
+  theme_hv_poster()
 
 ```

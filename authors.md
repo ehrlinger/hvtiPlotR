@@ -4,6 +4,9 @@
 
 - **John Ehrlinger**. Author, maintainer, copyright holder.
 
+- **David Sjoberg**. Contributor, copyright holder.  
+  Sankey layers adapted from 'ggsankey'; see inst/COPYRIGHTS
+
 ## Citation
 
 Source:

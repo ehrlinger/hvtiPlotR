@@ -4,8 +4,7 @@ Validates a wide cluster-assignment data frame, resolves node level
 ordering, computes default node colors if not supplied, and pre-computes
 the long-format Sankey data. Call
 [`plot.hv_sankey`](https://ehrlinger.github.io/hvtiPlotR/reference/plot.hv_sankey.md)
-on the result to obtain a bare `ggplot2` Sankey diagram using ggsankey
-geoms.
+on the result to obtain a bare `ggplot2` Sankey diagram.
 
 ## Usage
 
@@ -96,18 +95,20 @@ Worked recipe with rendered output:
 ``` r
 dta <- sample_cluster_sankey_data(n = 300, seed = 42)
 
-if (requireNamespace("ggsankey", quietly = TRUE)) {
-  # 1. Build data object
-  sn <- hv_sankey(dta)
-  sn  # prints cluster cols and node count
+# 1. Build data object
+sn <- hv_sankey(dta)
+sn  # prints cluster cols and node count
+#> <hv_sankey>
+#>   Patients    : 300
+#>   K values    : 8  (C2, C3, C4, C5, C6, C7, C8, C9)
+#>   Nodes       : 9  (B F H D I C E G A)
 
-  # 2. Bare plot -- undecorated ggplot returned by plot.hv_sankey
-  p <- plot(sn)
+# 2. Bare plot -- undecorated ggplot returned by plot.hv_sankey
+p <- plot(sn)
 
-  # 3. Decorate: axis labels and theme
-  p +
-    ggplot2::labs(x = NULL, title = "Cluster Stability: K = 2 to 9") +
-    theme_hv_poster()
-}
+# 3. Decorate: axis labels and theme
+p +
+  ggplot2::labs(x = NULL, title = "Cluster Stability: K = 2 to 9") +
+  theme_hv_poster()
 
 ```

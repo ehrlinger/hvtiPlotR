@@ -1983,12 +1983,8 @@ each band shows the fraction of patients whose assignment changes
 between consecutive K values. Node labels show the cluster letter and
 count.
 
-**Requires `ggsankey`** (not on CRAN):
-
-``` r
-
-remotes::install_github("davidsjoberg/ggsankey")
-```
+The Sankey layers are adapted from David Sjoberg’s `ggsankey` (MIT
+license) and ship with `hvtiPlotR`; there is nothing else to install.
 
 ### Sample data
 

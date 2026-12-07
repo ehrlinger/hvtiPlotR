@@ -916,12 +916,8 @@ with hard-coded column names and ordering vectors. The R port accepts
 any cluster columns and ordering via `cluster_cols` and `node_levels`
 arguments.
 
-**Requires `ggsankey`** (install from GitHub):
-
-``` r
-
-remotes::install_github("davidsjoberg/ggsankey")
-```
+The Sankey layers come from `ggsankey` and are now part of `hvtiPlotR`,
+so `ggsankey` itself no longer needs installing.
 
 #### SAS/R workflow → R equivalent
 
