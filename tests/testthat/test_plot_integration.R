@@ -280,14 +280,12 @@ test_that("plot(hv_alluvial) returns a ggplot", {
 # ============================================================================
 
 test_that("hv_sankey returns an hv_data object", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 50, seed = 1)
   sk  <- hv_sankey(dta)
   expect_s3_class(sk, "hv_data")
 })
 
 test_that("plot(hv_sankey) returns a ggplot", {
-  skip_if_not_installed("ggsankey")
   dta <- sample_cluster_sankey_data(n = 50, seed = 1)
   expect_s3_class(plot(hv_sankey(dta)), "ggplot")
 })

@@ -1,0 +1,3 @@
+* The Sankey layers `plot.hv_sankey()` draws are now part of hvtiPlotR, adapted from David Sjoberg's 'ggsankey' (MIT license; credited in `Authors@R` and `inst/COPYRIGHTS`). 'ggsankey' is not on CRAN, and as a hard dependency it failed `R CMD check --as-cran`'s incoming-feasibility check; it is no longer a dependency, and a fresh install still draws Sankeys with nothing more to install. A test compares the built layers with 'ggsankey''s own output, for both `flow_fill` settings. 'dplyr', which 'ggsankey' used and an install already pulled in, joins `Imports`.
+
+* `Remotes` is gone from DESCRIPTION. 'hvtiRpropensity', the one other package not on CRAN (in `Suggests`), is found through `Additional_repositories: https://ehrlinger.r-universe.dev` instead.

@@ -1,5 +1,5 @@
 # cluster-sankey-plot.R
-# `node` and `freq` are computed stats provided by ggsankey::StatSankey
+# `node` and `freq` are computed by the Sankey stats (R/sankey-vendored.R)
 # inside after_stat(); suppress R CMD check notes about global variables.
 utils::globalVariables(c("node", "freq"))
 #
@@ -204,7 +204,7 @@ sample_cluster_sankey_data <- function(
 # ---------------------------------------------------------------------------
 # Internal: flow stat that fills each ribbon by the node it enters.
 #
-# Mapping `fill = next_node` cannot work: ggsankey's flow stat collapses its
+# Mapping `fill = next_node` cannot work: the Sankey flow stat collapses its
 # input to one row per node with group_by_all(), so a fill that varies within
 # a node would split the node into several stacked boxes. Instead this
 # subclass keeps `fill = node` for the stat and replaces `fill` on its output.
@@ -212,8 +212,8 @@ sample_cluster_sankey_data <- function(
 # (x, node, next_x, next_node) flow, sorted by (x, next_x, next_node). Rows
 # that tie on that key differ only in their source node and share the same
 # next_node, so sorting the distinct flow keys the same way gives each output
-# row its destination. The row count is checked so a change in ggsankey's
-# output fails loudly rather than coloring ribbons wrongly.
+# row its destination. The row count is checked so a change in the flow
+# stat's output fails loudly rather than coloring ribbons wrongly.
 .sankey_dest_flow_stat <- function(base) {
   ggplot2::ggproto("StatHvSankeyFlowDest", base,
     setup_data = function(self, data, params) {
@@ -223,9 +223,9 @@ sample_cluster_sankey_data <- function(
       keys <- keys[order(as.integer(keys$PANEL), as.numeric(keys$x), as.numeric(keys$next_x),
                          keys$next_node, method = "radix"), , drop = FALSE]
       if (nrow(keys) != nrow(out))
-        stop("plot.hv_sankey(flow_fill = \"destination\"): ggsankey returned ",
-             nrow(out), " flows for ", nrow(keys), " distinct transitions; ",
-             "this ggsankey version is not supported.", call. = FALSE)
+        stop("plot.hv_sankey(flow_fill = \"destination\"): the flow stat returned ",
+             nrow(out), " flows for ", nrow(keys), " distinct transitions.",
+             call. = FALSE)
       out$fill <- keys$next_node
       out
     }
@@ -241,8 +241,7 @@ sample_cluster_sankey_data <- function(
 #' Validates a wide cluster-assignment data frame, resolves node level
 #' ordering, computes default node colors if not supplied, and pre-computes
 #' the long-format Sankey data.  Call \code{\link{plot.hv_sankey}} on the
-#' result to obtain a bare \code{ggplot2} Sankey diagram using
-#' \pkg{ggsankey} geoms.
+#' result to obtain a bare \code{ggplot2} Sankey diagram.
 #'
 #' @details
 #' By default (\code{node_levels = NULL}) the node order is read from the data,
@@ -294,19 +293,17 @@ sample_cluster_sankey_data <- function(
 #' @examples
 #' dta <- sample_cluster_sankey_data(n = 300, seed = 42)
 #'
-#' if (requireNamespace("ggsankey", quietly = TRUE)) {
-#'   # 1. Build data object
-#'   sn <- hv_sankey(dta)
-#'   sn  # prints cluster cols and node count
+#' # 1. Build data object
+#' sn <- hv_sankey(dta)
+#' sn  # prints cluster cols and node count
 #'
-#'   # 2. Bare plot -- undecorated ggplot returned by plot.hv_sankey
-#'   p <- plot(sn)
+#' # 2. Bare plot -- undecorated ggplot returned by plot.hv_sankey
+#' p <- plot(sn)
 #'
-#'   # 3. Decorate: axis labels and theme
-#'   p +
-#'     ggplot2::labs(x = NULL, title = "Cluster Stability: K = 2 to 9") +
-#'     theme_hv_poster()
-#' }
+#' # 3. Decorate: axis labels and theme
+#' p +
+#'   ggplot2::labs(x = NULL, title = "Cluster Stability: K = 2 to 9") +
+#'   theme_hv_poster()
 #'
 #' @importFrom rlang .data
 #' @export
@@ -401,9 +398,9 @@ print.hv_sankey <- function(x, ...) {
 
 #' Plot an hv_sankey object
 #'
-#' Draws a cluster stability Sankey diagram using \pkg{ggsankey} geoms.
-#' \strong{Requires the \pkg{ggsankey} package.}  Install with:
-#' \preformatted{remotes::install_github("davidsjoberg/ggsankey")}
+#' Draws a cluster stability Sankey diagram. The Sankey layers are adapted
+#' from the \pkg{ggsankey} package by David Sjoberg (MIT license) and ship
+#' with \pkg{hvtiPlotR}, so nothing else needs installing.
 #'
 #' @param x           An \code{hv_sankey} object.
 #' @param flow_alpha  Transparency of the flow bands and the dashed column
@@ -432,12 +429,12 @@ print.hv_sankey <- function(x, ...) {
 #'   node labels hang. The room grows with the number of columns and with
 #'   \code{label_size}, sized for a figure about 6.5 in wide; a much narrower
 #'   figure may need a larger \code{expand} on the x scale. The y axis (text, ticks, line and title) is dropped:
-#'   the vertical position is ggsankey's stacking coordinate and has no
+#'   the vertical position is the Sankey stacking coordinate and has no
 #'   meaning for a reader. It is removed with \code{guides(y = "none")}, so it
 #'   stays off when a complete theme such as \code{\link{theme_hv_manuscript}}
 #'   is added afterwards.
 #'
-#' @return A \code{\link[ggplot2]{ggplot}} object using \pkg{ggsankey} geoms.
+#' @return A \code{\link[ggplot2]{ggplot}} object.
 #'   Compose with \code{scale_fill_manual()}, \code{labs()}, \code{theme()},
 #'   and \code{\link{theme_hv_manuscript}}.
 #'
@@ -446,21 +443,19 @@ print.hv_sankey <- function(x, ...) {
 #' @examples
 #' dta <- sample_cluster_sankey_data(n = 300, seed = 42)
 #'
-#' if (requireNamespace("ggsankey", quietly = TRUE)) {
-#'   plot(hv_sankey(dta)) +
-#'     ggplot2::labs(x = NULL, title = "Cluster Stability: K = 2 to 9") +
-#'     theme_hv_poster()
+#' plot(hv_sankey(dta)) +
+#'   ggplot2::labs(x = NULL, title = "Cluster Stability: K = 2 to 9") +
+#'   theme_hv_poster()
 #'
-#'   # Subset to K = 2 to 6
-#'   plot(hv_sankey(dta, cluster_cols = paste0("C", 2:6))) +
-#'     ggplot2::labs(x = NULL) +
-#'     theme_hv_poster()
+#' # Subset to K = 2 to 6
+#' plot(hv_sankey(dta, cluster_cols = paste0("C", 2:6))) +
+#'   ggplot2::labs(x = NULL) +
+#'   theme_hv_poster()
 #'
-#'   # Color each ribbon by the cluster it flows into
-#'   plot(hv_sankey(dta), flow_fill = "destination") +
-#'     ggplot2::labs(x = NULL) +
-#'     theme_hv_poster()
-#' }
+#' # Color each ribbon by the cluster it flows into
+#' plot(hv_sankey(dta), flow_fill = "destination") +
+#'   ggplot2::labs(x = NULL) +
+#'   theme_hv_poster()
 #'
 #' @importFrom ggplot2 ggplot aes geom_vline labs scale_fill_manual scale_x_discrete theme element_blank
 #' @importFrom rlang .data
@@ -474,14 +469,6 @@ plot.hv_sankey <- function(x,
                               alpha        = NULL,
                               flow_fill    = c("source", "destination"),
                               ...) {
-  if (!requireNamespace("ggsankey", quietly = TRUE)) {
-    stop(
-      "Package 'ggsankey' is required for plot.hv_sankey().\n",
-      "Install it with: remotes::install_github(\"davidsjoberg/ggsankey\")",
-      call. = FALSE
-    )
-  }
-
   if (!is.null(alpha)) {
     .check_alpha(alpha)
     .hv_deprecate("plot.hv_sankey:alpha", sprintf(paste0(
@@ -525,7 +512,7 @@ plot.hv_sankey <- function(x,
 
   # geom_sankey() returns a flow layer and a node layer that share one
   # mapping, so the destination color is set after the flow stat runs.
-  sankey_layers <- ggsankey::geom_sankey(alpha = flow_alpha)
+  sankey_layers <- .geom_sankey(alpha = flow_alpha)
   if (flow_fill == "destination")
     sankey_layers$flow$stat <- .sankey_dest_flow_stat(sankey_layers$flow$stat)
 
@@ -545,7 +532,7 @@ plot.hv_sankey <- function(x,
       alpha    = flow_alpha
     ) +
     sankey_layers +
-    ggsankey::geom_sankey_label(
+    .geom_sankey_label(
       ggplot2::aes(
         label = ggplot2::after_stat(
           paste0(node, "\nn = ", freq)
@@ -557,20 +544,14 @@ plot.hv_sankey <- function(x,
       size   = label_size / ggplot2::.pt,
       color = "black"
     ) +
-    # ggsankey::theme_sankey() calls element_rect(size = ), deprecated in
-    # ggplot2 3.4.0 in favor of linewidth. The warning is raised inside
-    # ggsankey and there is nothing to fix on our side, so it is muffled
-    # here rather than left to fire on every hv_sankey() call. Scoped to
-    # this one call and to lifecycle warnings only -- any other warning
-    # ggsankey raises still surfaces.
-    .suppress_deprecation(ggsankey::theme_sankey(base_size = 12)) +
+    .theme_sankey(base_size = 12) +
     # a palette deleted from meta leaves ggplot2's default fills (#187)
     (if (!is.null(node_colors)) ggplot2::scale_fill_manual(values = node_colors)) +
     ggplot2::scale_x_discrete(
       labels = x_labels,
       expand = ggplot2::expansion(add = c(0.3, right_pad))
     ) +
-    # The y position is ggsankey's stacking coordinate, centered on zero, and
+    # The y position is the Sankey stacking coordinate, centered on zero, and
     # carries no meaning for a reader. Dropped through the guide and the
     # label rather than theme(), so a complete theme added afterwards
     # (theme_hv_manuscript() and friends) cannot bring it back.
