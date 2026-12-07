@@ -84,9 +84,6 @@ jobs:
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
           rtools-version: '42'
-          # hvtiRpropensity (Suggests) is on the r-universe, not CRAN; pak
-          # does not read DESCRIPTION's Additional_repositories, so name it here.
-          extra-repositories: https://ehrlinger.r-universe.dev
 
       # The macOS gdtools binary links /opt/X11/lib/libXrender, and the
       # macos-latest image no longer ships XQuartz.
@@ -96,7 +93,11 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck
+          # hvtiRpropensity (Suggests) is not on CRAN, and pak does not read
+          # DESCRIPTION's Additional_repositories. Named here for this one
+          # package, from its GitHub repo, rather than adding a whole repository
+          # that every other dependency would also resolve against.
+          extra-packages: any::rcmdcheck, github::ehrlinger/hvtiRpropensity
           needs: check
 
       # Install the package into the user library so that Quarto's subprocess

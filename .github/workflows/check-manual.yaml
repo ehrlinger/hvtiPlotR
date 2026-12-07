@@ -42,13 +42,14 @@ jobs:
         with:
           r-version: 'release'
           use-public-rspm: true
-          # hvtiRpropensity (Suggests) is on the r-universe, not CRAN; pak
-          # does not read DESCRIPTION's Additional_repositories, so name it here.
-          extra-repositories: https://ehrlinger.r-universe.dev
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck
+          # hvtiRpropensity (Suggests) is not on CRAN, and pak does not read
+          # DESCRIPTION's Additional_repositories. Named here for this one
+          # package, from its GitHub repo, rather than adding a whole repository
+          # that every other dependency would also resolve against.
+          extra-packages: any::rcmdcheck, github::ehrlinger/hvtiRpropensity
           needs: check
 
       - uses: r-lib/actions/setup-tinytex@v2
