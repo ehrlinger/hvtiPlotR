@@ -577,7 +577,8 @@ ps_cov <- c("age", "female", "ef", "diabetes", "hypertension")
 test_that("hv_balance reads ps_match SMDs x 100 as Before / After", {
   skip_if_not_installed("hvtiRpropensity")
   m  <- hvtiRpropensity::ps_match(hvtiRpropensity::sample_ps_data(),
-                                  covariates = ps_cov, caliper = 0.05, seed = 1)
+                                  treatment_col = "tavr", covariate_cols = ps_cov,
+                                  caliper = 0.05, seed = 1)
   cb <- hv_balance(m)
   after <- cb$data[cb$data$group == "After", ]
   expect_equal(after$std_diff, m$tables$smd_after$smd * 100)
@@ -587,7 +588,8 @@ test_that("hv_balance reads ps_match SMDs x 100 as Before / After", {
 
 test_that("hv_balance reads ps_weight unweighted / weighted SMDs", {
   skip_if_not_installed("hvtiRpropensity")
-  w  <- hvtiRpropensity::ps_weight(hvtiRpropensity::sample_ps_data(), covariates = ps_cov)
+  w  <- hvtiRpropensity::ps_weight(hvtiRpropensity::sample_ps_data(),
+                                   treatment_col = "tavr", covariate_cols = ps_cov)
   cb <- hv_balance(w)
   before <- cb$data[cb$data$group == "Before", ]
   expect_equal(before$std_diff, w$tables$smd_unweighted$smd * 100)
@@ -595,7 +597,8 @@ test_that("hv_balance reads ps_weight unweighted / weighted SMDs", {
 
 test_that("hv_balance points ps_* callers to bal.tab for VR and KS", {
   skip_if_not_installed("hvtiRpropensity")
-  w <- hvtiRpropensity::ps_weight(hvtiRpropensity::sample_ps_data(), covariates = ps_cov)
+  w <- hvtiRpropensity::ps_weight(hvtiRpropensity::sample_ps_data(),
+                                  treatment_col = "tavr", covariate_cols = ps_cov)
   expect_error(hv_balance(w, stats = c("smd", "ks")), "standardized differences only")
 })
 
@@ -620,7 +623,8 @@ test_that("hv_balance averages a list of ps_match objects", {
   skip_if_not_installed("hvtiRpropensity")
   d <- hvtiRpropensity::sample_ps_data()
   imps <- lapply(1:3, function(i) {
-    hvtiRpropensity::ps_match(d, covariates = c("age", "female", "ef"), caliper = 0.05, seed = i)
+    hvtiRpropensity::ps_match(d, treatment_col = "tavr", covariate_cols = c("age", "female", "ef"),
+                              caliper = 0.05, seed = i)
   })
   cb <- hv_balance(imps)
   hand <- rowMeans(sapply(imps, function(m) m$tables$smd_after$smd)) * 100
@@ -631,7 +635,8 @@ test_that("hv_balance rejects an imputation list mixing classes", {
   skip_if_not_installed("cobalt")
   skip_if_not_installed("hvtiRpropensity")
   bt <- balance_baltab(balance_cohort(n_terms = 4))
-  w  <- hvtiRpropensity::ps_weight(hvtiRpropensity::sample_ps_data(), covariates = "age")
+  w  <- hvtiRpropensity::ps_weight(hvtiRpropensity::sample_ps_data(),
+                                   treatment_col = "tavr", covariate_cols = "age")
   expect_error(hv_balance(list(bt, w)), "same kind")
 })
 
