@@ -1,0 +1,1 @@
+* `plot.hv_sankey()` leaves room right of the last column, so its node labels are no longer cut off at the panel edge (an "n = 114" label read "n = 11" with eight columns). It also drops the y axis: the vertical position is ggsankey's stacking coordinate, which means nothing to a reader. The axis stays off when a complete theme such as `theme_hv_manuscript()` is added afterwards.

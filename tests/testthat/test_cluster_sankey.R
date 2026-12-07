@@ -277,6 +277,40 @@ test_that("group_labels produce milestone x-axis labels for listed columns", {
   expect_true("C3" %in% x_scale$labels)  # unlisted column stays bare
 })
 
+test_that("x scale leaves room right of the last column, growing with columns", {
+  skip_if_not_installed("ggsankey")
+  dta <- sample_cluster_sankey_data(n = 100, seed = 1)
+  right_add <- function(p) {
+    e <- p$scales$get_scales("x")$expand
+    c(left = e[2], right = e[4])
+  }
+  e8 <- right_add(plot(hv_sankey(dta)))
+  e2 <- right_add(plot(hv_sankey(dta, cluster_cols = c("C2", "C3"))))
+  expect_equal(unname(e8["left"]), 0.3)
+  expect_equal(unname(e8["right"]), 0.12 * (8 - 0.7))
+  expect_equal(unname(e2["right"]), 0.3)  # floor for few columns
+  # a larger label needs more room
+  e8_big <- right_add(plot(hv_sankey(dta), label_size = 12))
+  expect_gt(e8_big[["right"]], e8[["right"]])
+})
+
+test_that("y axis is dropped and stays dropped under a complete theme", {
+  skip_if_not_installed("ggsankey")
+  dta <- sample_cluster_sankey_data(n = 100, seed = 1)
+  p   <- plot(hv_sankey(dta))
+  expect_null(p$labels$y)
+  for (pp in list(p, p + theme_hv_manuscript(), p + theme_hv_poster())) {
+    g <- ggplot2::ggplotGrob(pp)
+    y_grobs <- g$grobs[g$layout$name %in% c("axis-l", "ylab-l")]
+    expect_length(y_grobs, 2L)
+    for (yg in y_grobs) expect_s3_class(yg, "zeroGrob")
+  }
+  # the x axis is still drawn
+  gx <- ggplot2::ggplotGrob(p + theme_hv_manuscript())
+  expect_false(inherits(gx$grobs[[which(gx$layout$name == "axis-b")]],
+                        "zeroGrob"))
+})
+
 test_that(".derive_node_order drops NA and covers all observed labels", {
   dta <- data.frame(
     C2 = c("A", "B", "A", NA),
