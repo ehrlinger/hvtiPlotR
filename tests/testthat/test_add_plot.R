@@ -461,3 +461,17 @@ test_that("save_ppt writes fitted slides for all three bundled templates", {
     }
   }
 })
+
+test_that("the PNG path leaves the caller's device current", {
+  withr::local_pdf(NULL)
+  withr::local_pdf(NULL)
+  withr::local_pdf(NULL)
+  grDevices::dev.set(grDevices::dev.prev())
+  caller <- grDevices::dev.cur()
+  n_open <- length(grDevices::dev.list())
+  p   <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point()
+  doc <- officer::add_slide(officer::read_pptx(), layout = "Title and Content")
+  .hv_ph_with_png(doc, p, list(left = 1, top = 1, width = 4, height = 3), dpi = 72)
+  expect_identical(grDevices::dev.cur(), caller)
+  expect_length(grDevices::dev.list(), n_open)
+})

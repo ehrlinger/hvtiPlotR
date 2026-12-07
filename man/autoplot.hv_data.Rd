@@ -24,3 +24,8 @@ all use it) can write \code{autoplot(km)} interchangeably with \code{plot(km)}.
 Dispatches to the registered \verb{plot.<subclass>()} method, so any args
 that work with \code{plot()} work with \code{autoplot()}.
 }
+\examples{
+cm <- hv_correlation_matrix(sample_correlation_data(), c("a1c", "glucose"))
+ggplot2::autoplot(cm)
+
+}

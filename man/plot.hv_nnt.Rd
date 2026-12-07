@@ -25,6 +25,12 @@ A \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}} object.
 Renders a bare \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}} NNT (or ARR) curve from an \code{\link[=hv_nnt]{hv_nnt()}}
 object.
 }
+\examples{
+nn <- hv_nnt(sample_nnt_data(n = 200, time_max = 10),
+             lower_col = "nnt_lower", upper_col = "nnt_upper")
+plot(nn) + theme_hv_manuscript()
+
+}
 \seealso{
 \code{\link[=hv_nnt]{hv_nnt()}}, \code{\link[=hv_survival_difference]{hv_survival_difference()}}, \code{\link[=theme_hv_manuscript]{theme_hv_manuscript()}}
 }

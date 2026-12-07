@@ -1668,6 +1668,11 @@ print.hv_hazard <- function(x, ...) {
 #'
 #' @importFrom ggplot2 ggplot aes geom_line geom_step geom_ribbon geom_point geom_errorbar
 #' @importFrom rlang .data
+#' @examples
+#' hp <- hv_hazard(sample_hazard_data(n = 200, time_max = 10),
+#'                 lower_col = "surv_lower", upper_col = "surv_upper")
+#' plot(hp) + theme_hv_manuscript()
+#'
 #' @export
 plot.hv_hazard <- function(x,
                              ci_alpha       = 0.20,
@@ -2013,6 +2018,11 @@ print.hv_survival_difference <- function(x, ...) {
 #'
 #' @importFrom ggplot2 ggplot aes geom_line geom_ribbon
 #' @importFrom rlang .data
+#' @examples
+#' sd <- hv_survival_difference(sample_survival_difference_data(),
+#'                              lower_col = "diff_lower", upper_col = "diff_upper")
+#' plot(sd) + theme_hv_manuscript()
+#'
 #' @export
 plot.hv_survival_difference <- function(x,
                                           ci_alpha   = 0.20,
@@ -2166,6 +2176,11 @@ print.hv_nnt <- function(x, ...) {
 #'
 #' @importFrom ggplot2 ggplot aes geom_line geom_ribbon
 #' @importFrom rlang .data
+#' @examples
+#' nn <- hv_nnt(sample_nnt_data(n = 200, time_max = 10),
+#'              lower_col = "nnt_lower", upper_col = "nnt_upper")
+#' plot(nn) + theme_hv_manuscript()
+#'
 #' @export
 plot.hv_nnt <- function(x,
                           ci_alpha   = 0.20,

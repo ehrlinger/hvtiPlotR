@@ -59,12 +59,12 @@
 #'   panel_width  = 10, panel_height = 5,
 #'   panel_left   = 0.5, panel_top   = 1.5
 #' )
-#' # doc <- officer::read_pptx(template)
-#' # doc <- officer::add_slide(doc, layout = "Title and Content")
-#' # doc <- officer::ph_with(
-#' #   doc, rvg::dml(ggobj = p),
-#' #   location = do.call(officer::ph_location, loc)
-#' # )
+#' doc <- officer::read_pptx()
+#' doc <- officer::add_slide(doc, layout = "Title and Content")
+#' doc <- officer::ph_with(
+#'   doc, rvg::dml(ggobj = p),
+#'   location = do.call(officer::ph_location, loc)
+#' )
 #'
 #' @importFrom ggplot2 ggplotGrob
 #' @importFrom grid convertWidth convertHeight
@@ -128,9 +128,15 @@ hv_ph_location <- function(plot,
   # slide's by an amount that depends on the label text and the platform's
   # fonts, and the panel missed panel_box by that much.
   dml_file <- tempfile(fileext = ".dml")
+  prev_dev <- grDevices::dev.cur()
   rvg::dml_pptx(file = dml_file, bg = "transparent")
+  dml_dev <- grDevices::dev.cur()
   on.exit(unlink(dml_file), add = TRUE)
-  on.exit(grDevices::dev.off(), add = TRUE, after = FALSE)
+  # close only this device, then make the caller's device current again
+  on.exit({
+    grDevices::dev.off(dml_dev)
+    if (prev_dev > 1L) grDevices::dev.set(prev_dev)
+  }, add = TRUE, after = FALSE)
 
   g <- .hv_plot_gtable(plot)
 

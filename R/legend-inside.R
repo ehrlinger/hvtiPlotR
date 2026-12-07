@@ -97,11 +97,9 @@
 #'   \url{https://ehrlinger.github.io/hvtiGraphics/legends.html}.
 #'
 #' @examples
-#' if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'   library(ggplot2)
-#'   p <- ggplot(mtcars, aes(wt, mpg, color = factor(cyl))) + geom_point()
-#'   hv_legend_inside(p)
-#' }
+#' library(ggplot2)
+#' p <- ggplot(mtcars, aes(wt, mpg, color = factor(cyl))) + geom_point()
+#' hv_legend_inside(p)
 #'
 #' @importFrom ggplot2 ggplot_build theme
 #' @export
