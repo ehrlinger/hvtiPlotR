@@ -25,3 +25,8 @@ risk tables, report tables, diagnostics, etc. without having to know the
 Subclasses can override this with a more curated layout, but the default
 implementation is enough for every shipping hv_data subclass.
 }
+\examples{
+cm <- hv_correlation_matrix(sample_correlation_data(), c("a1c", "glucose"))
+summary(cm)
+
+}

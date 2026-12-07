@@ -281,9 +281,15 @@ hv_fit_location <- function(plot,
 .hv_ph_with_png <- function(doc, plot, location, dpi) {
   png_file <- tempfile(fileext = ".png")
   on.exit(unlink(png_file), add = TRUE)
+  before <- grDevices::dev.cur()
   ragg::agg_png(png_file, width = location$width, height = location$height,
                 units = "in", res = dpi, background = "transparent")
-  tryCatch(print(plot), finally = grDevices::dev.off())
+  mine <- grDevices::dev.cur()
+  # close only this device, then make the caller's device current again
+  tryCatch(print(plot), finally = {
+    grDevices::dev.off(mine)
+    if (before > 1L) grDevices::dev.set(before)
+  })
   suppress_officer_bg_warnings(
     officer::ph_with(
       doc,

@@ -238,10 +238,10 @@ print.hv_longitudinal <- function(x, ...) {
 #'   ) +
 #'   theme_hv_poster()
 #'
-#' # Compose with patchwork
-#' # p_bar   <- plot(lc, type = "plot")   + <decorators>
-#' # p_table <- plot(lc, type = "table")  + <decorators>
-#' # p_bar / p_table + patchwork::plot_layout(heights = c(3, 1))
+#' # Compose with patchwork: the bar chart over its count table
+#' p_bar   <- plot(lc, type = "plot") + theme_hv_poster()
+#' p_table <- plot(lc, type = "table") + theme_hv_poster()
+#' patchwork::wrap_plots(p_bar, p_table, ncol = 1, heights = c(3, 1))
 #'
 #' @importFrom ggplot2 ggplot aes geom_bar geom_text scale_y_discrete theme element_blank
 #' @importFrom rlang .data

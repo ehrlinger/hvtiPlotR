@@ -52,11 +52,9 @@ Apply it \emph{after} the house theme (which sets \code{legend.position = "none"
 its position wins.
 }
 \examples{
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  library(ggplot2)
-  p <- ggplot(mtcars, aes(wt, mpg, color = factor(cyl))) + geom_point()
-  hv_legend_inside(p)
-}
+library(ggplot2)
+p <- ggplot(mtcars, aes(wt, mpg, color = factor(cyl))) + geom_point()
+hv_legend_inside(p)
 
 }
 \seealso{

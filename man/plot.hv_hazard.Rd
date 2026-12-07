@@ -51,6 +51,12 @@ Renders a bare \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}} from an \code{\li
 with \verb{scale_color_*}, \code{scale_y_continuous()}, \code{labs()}, and \code{\link[=theme_hv_manuscript]{theme_hv_manuscript()}}
 to complete the figure.
 }
+\examples{
+hp <- hv_hazard(sample_hazard_data(n = 200, time_max = 10),
+                lower_col = "surv_lower", upper_col = "surv_upper")
+plot(hp) + theme_hv_manuscript()
+
+}
 \seealso{
 \code{\link[=hv_hazard]{hv_hazard()}} to build the data object,
 \code{\link[=theme_hv_manuscript]{theme_hv_manuscript()}} for the publication theme.

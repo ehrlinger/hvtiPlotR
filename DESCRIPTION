@@ -1,6 +1,6 @@
 Package: hvtiPlotR
 Type: Package
-Title: HVTI Themes and Clinical Plot Functions for the Cleveland Clinic Heart & Vascular Institute
+Title: Themes and Clinical Plot Functions for Cleveland Clinic Figures
 Version: 2.8.27
 Date: 2026-12-05
 Authors@R: c(
@@ -21,8 +21,8 @@ URL: https://github.com/ehrlinger/hvtiPlotR, https://ehrlinger.github.io/hvtiPlo
 BugReports: https://github.com/ehrlinger/hvtiPlotR/issues
 Description: Themes, clinical plot constructors and methods for creating
     publication quality 'ggplot2' graphics in R that conform to the standards of Cardiovascular
-    Outcomes Registries and Research (CORR) within the Heart & Vascular Institute at the
-    Cleveland Clinic. Each figure type pairs a data constructor with a plot method, so that
+    Outcomes Registries and Research (CORR) within the Heart, Vascular and Thoracic Institute
+    (HVTI) at the Cleveland Clinic. Each figure type pairs a data constructor with a plot method, so that
     manuscript figures are consistent and reproducible rather than restyled by hand.
 Depends:
     R (>= 4.4.0)
@@ -58,7 +58,7 @@ Suggests:
     svglite,
     xml2,
     cobalt (>= 5.0.0),
-    hvtiRpropensity
+    hvtiRpropensity (>= 0.2.3)
 Remotes:
     ehrlinger/hvtiRpropensity
 Additional_repositories: https://ehrlinger.r-universe.dev
