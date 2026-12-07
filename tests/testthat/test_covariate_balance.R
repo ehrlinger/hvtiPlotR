@@ -572,10 +572,12 @@ test_that("the KS panel shows what exact mean balance hides", {
 # hv_balance: hvtiRpropensity ps_* input
 # ---------------------------------------------------------------------------
 
+# covariate_cols arrived in hvtiRpropensity 0.2.3 (covariates = before it),
+# hence the minimum_version on every skip below and the floor in Suggests.
 ps_cov <- c("age", "female", "ef", "diabetes", "hypertension")
 
 test_that("hv_balance reads ps_match SMDs x 100 as Before / After", {
-  skip_if_not_installed("hvtiRpropensity")
+  skip_if_not_installed("hvtiRpropensity", minimum_version = "0.2.3")
   m  <- hvtiRpropensity::ps_match(hvtiRpropensity::sample_ps_data(),
                                   treatment_col = "tavr", covariate_cols = ps_cov,
                                   caliper = 0.05, seed = 1)
@@ -587,7 +589,7 @@ test_that("hv_balance reads ps_match SMDs x 100 as Before / After", {
 })
 
 test_that("hv_balance reads ps_weight unweighted / weighted SMDs", {
-  skip_if_not_installed("hvtiRpropensity")
+  skip_if_not_installed("hvtiRpropensity", minimum_version = "0.2.3")
   w  <- hvtiRpropensity::ps_weight(hvtiRpropensity::sample_ps_data(),
                                    treatment_col = "tavr", covariate_cols = ps_cov)
   cb <- hv_balance(w)
@@ -596,7 +598,7 @@ test_that("hv_balance reads ps_weight unweighted / weighted SMDs", {
 })
 
 test_that("hv_balance points ps_* callers to bal.tab for VR and KS", {
-  skip_if_not_installed("hvtiRpropensity")
+  skip_if_not_installed("hvtiRpropensity", minimum_version = "0.2.3")
   w <- hvtiRpropensity::ps_weight(hvtiRpropensity::sample_ps_data(),
                                   treatment_col = "tavr", covariate_cols = ps_cov)
   expect_error(hv_balance(w, stats = c("smd", "ks")), "standardized differences only")
@@ -620,7 +622,7 @@ test_that("hv_balance averages 5 imputations of a 38-term bal.tab", {
 })
 
 test_that("hv_balance averages a list of ps_match objects", {
-  skip_if_not_installed("hvtiRpropensity")
+  skip_if_not_installed("hvtiRpropensity", minimum_version = "0.2.3")
   d <- hvtiRpropensity::sample_ps_data()
   imps <- lapply(1:3, function(i) {
     hvtiRpropensity::ps_match(d, treatment_col = "tavr", covariate_cols = c("age", "female", "ef"),
@@ -633,7 +635,7 @@ test_that("hv_balance averages a list of ps_match objects", {
 
 test_that("hv_balance rejects an imputation list mixing classes", {
   skip_if_not_installed("cobalt")
-  skip_if_not_installed("hvtiRpropensity")
+  skip_if_not_installed("hvtiRpropensity", minimum_version = "0.2.3")
   bt <- balance_baltab(balance_cohort(n_terms = 4))
   w  <- hvtiRpropensity::ps_weight(hvtiRpropensity::sample_ps_data(),
                                    treatment_col = "tavr", covariate_cols = "age")
