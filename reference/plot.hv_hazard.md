@@ -92,3 +92,12 @@ for the publication theme.
 
 Other Hazard plot:
 [`hv_hazard()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_hazard.md)
+
+## Examples
+
+``` r
+hp <- hv_hazard(sample_hazard_data(n = 200, time_max = 10),
+                lower_col = "surv_lower", upper_col = "surv_upper")
+plot(hp) + theme_hv_manuscript()
+
+```

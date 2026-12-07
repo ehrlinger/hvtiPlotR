@@ -36,3 +36,11 @@ Dispatches to the registered `plot.<subclass>()` method, so any args
 that work with [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
 work with
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
+
+## Examples
+
+``` r
+cm <- hv_correlation_matrix(sample_correlation_data(), c("a1c", "glucose"))
+ggplot2::autoplot(cm)
+
+```

@@ -9,12 +9,12 @@
 Source:
 [`DESCRIPTION`](https://github.com/ehrlinger/hvtiPlotR/blob/main/DESCRIPTION)
 
-Ehrlinger J (2026). *hvtiPlotR: HVTI Themes and Clinical Plot Functions
-for the Cleveland Clinic Heart & Vascular Institute*. R package version
-2.8.27, <https://github.com/ehrlinger/hvtiPlotR>.
+Ehrlinger J (2026). *hvtiPlotR: Themes and Clinical Plot Functions for
+Cleveland Clinic Figures*. R package version 2.8.27,
+<https://github.com/ehrlinger/hvtiPlotR>.
 
     @Manual{,
-      title = {hvtiPlotR: HVTI Themes and Clinical Plot Functions for the Cleveland Clinic Heart & Vascular Institute},
+      title = {hvtiPlotR: Themes and Clinical Plot Functions for Cleveland Clinic Figures},
       author = {John Ehrlinger},
       year = {2026},
       note = {R package version 2.8.27},

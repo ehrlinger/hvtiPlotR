@@ -34,3 +34,17 @@ as.data.frame(x, row.names = NULL, optional = FALSE, ...)
 ## Value
 
 The `data.frame` stored in `x$data`.
+
+## Examples
+
+``` r
+cm <- hv_correlation_matrix(sample_correlation_data(), c("a1c", "glucose"))
+head(as.data.frame(cm))
+#>   col_var row_var   x   y
+#> 1     a1c glucose 8.1 162
+#> 2     a1c glucose 5.8 135
+#> 3     a1c glucose 6.9 139
+#> 4     a1c glucose 7.3 164
+#> 5     a1c glucose 7.0 136
+#> 6     a1c glucose 6.4 127
+```

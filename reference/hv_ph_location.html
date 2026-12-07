@@ -151,12 +151,12 @@ argument that delegates to this helper.</p></div>
 <span class="r-in"><span>  panel_left   <span class="op">=</span> <span class="fl">0.5</span>, panel_top   <span class="op">=</span> <span class="fl">1.5</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>hv_ph_location(): plot chrome does not fit left/top of panel on slide (left=-1.045 in). Increase `panel_left`/`panel_top` to leave room for axis labels.</span>
-<span class="r-in"><span><span class="co"># doc &lt;- officer::read_pptx(template)</span></span></span>
-<span class="r-in"><span><span class="co"># doc &lt;- officer::add_slide(doc, layout = "Title and Content")</span></span></span>
-<span class="r-in"><span><span class="co"># doc &lt;- officer::ph_with(</span></span></span>
-<span class="r-in"><span><span class="co">#   doc, rvg::dml(ggobj = p),</span></span></span>
-<span class="r-in"><span><span class="co">#   location = do.call(officer::ph_location, loc)</span></span></span>
-<span class="r-in"><span><span class="co"># )</span></span></span>
+<span class="r-in"><span><span class="va">doc</span> <span class="op">&lt;-</span> <span class="fu">officer</span><span class="fu">::</span><span class="fu"><a href="https://davidgohel.github.io/officer/reference/read_pptx.html" class="external-link">read_pptx</a></span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">doc</span> <span class="op">&lt;-</span> <span class="fu">officer</span><span class="fu">::</span><span class="fu"><a href="https://davidgohel.github.io/officer/reference/add_slide.html" class="external-link">add_slide</a></span><span class="op">(</span><span class="va">doc</span>, layout <span class="op">=</span> <span class="st">"Title and Content"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">doc</span> <span class="op">&lt;-</span> <span class="fu">officer</span><span class="fu">::</span><span class="fu"><a href="https://davidgohel.github.io/officer/reference/ph_with.html" class="external-link">ph_with</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">doc</span>, <span class="fu">rvg</span><span class="fu">::</span><span class="fu"><a href="https://davidgohel.github.io/rvg/reference/dml.html" class="external-link">dml</a></span><span class="op">(</span>ggobj <span class="op">=</span> <span class="va">p</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  location <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="fu">officer</span><span class="fu">::</span><span class="va"><a href="https://davidgohel.github.io/officer/reference/ph_location.html" class="external-link">ph_location</a></span>, <span class="va">loc</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

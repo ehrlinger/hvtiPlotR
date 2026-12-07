@@ -98,10 +98,10 @@ loc <- hv_ph_location(
   panel_left   = 0.5, panel_top   = 1.5
 )
 #> Warning: hv_ph_location(): plot chrome does not fit left/top of panel on slide (left=-1.045 in). Increase `panel_left`/`panel_top` to leave room for axis labels.
-# doc <- officer::read_pptx(template)
-# doc <- officer::add_slide(doc, layout = "Title and Content")
-# doc <- officer::ph_with(
-#   doc, rvg::dml(ggobj = p),
-#   location = do.call(officer::ph_location, loc)
-# )
+doc <- officer::read_pptx()
+doc <- officer::add_slide(doc, layout = "Title and Content")
+doc <- officer::ph_with(
+  doc, rvg::dml(ggobj = p),
+  location = do.call(officer::ph_location, loc)
+)
 ```

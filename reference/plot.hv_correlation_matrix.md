@@ -31,3 +31,12 @@ plot(x, alpha = 0.3, point_size = 0.6, ...)
 ## Value
 
 A `ggplot` object.
+
+## Examples
+
+``` r
+cm <- hv_correlation_matrix(sample_correlation_data(),
+                            c("a1c", "glucose", "creatinine"))
+plot(cm, alpha = 0.2) + theme_hv_manuscript()
+
+```

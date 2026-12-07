@@ -48,3 +48,12 @@ object.
 [`hv_survival_difference()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_survival_difference.md),
 [`hv_nnt()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_nnt.md),
 [`theme_hv_manuscript()`](https://ehrlinger.github.io/hvtiPlotR/reference/hvtiPlotR-themes.md)
+
+## Examples
+
+``` r
+sd <- hv_survival_difference(sample_survival_difference_data(),
+                             lower_col = "diff_lower", upper_col = "diff_upper")
+plot(sd) + theme_hv_manuscript()
+
+```

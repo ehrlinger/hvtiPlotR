@@ -33,3 +33,19 @@ summary(object, ...)
 
 Subclasses can override this with a more curated layout, but the default
 implementation is enough for every shipping hv_data subclass.
+
+## Examples
+
+``` r
+cm <- hv_correlation_matrix(sample_correlation_data(), c("a1c", "glucose"))
+summary(cm)
+#> <hv_correlation_matrix>
+#>   rows × cols : 300 × 4
+#>   meta        : vars, labels, method, n_obs
+#>   tables      : coefficients
+#> 
+#> --- $tables$coefficients ---
+#>               a1c   glucose
+#> a1c     1.0000000 0.6801144
+#> glucose 0.6801144 1.0000000
+```

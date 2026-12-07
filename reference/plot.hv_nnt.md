@@ -48,3 +48,14 @@ object.
 [`hv_nnt()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_nnt.md),
 [`hv_survival_difference()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_survival_difference.md),
 [`theme_hv_manuscript()`](https://ehrlinger.github.io/hvtiPlotR/reference/hvtiPlotR-themes.md)
+
+## Examples
+
+``` r
+nn <- hv_nnt(sample_nnt_data(n = 200, time_max = 10),
+             lower_col = "nnt_lower", upper_col = "nnt_upper")
+plot(nn) + theme_hv_manuscript()
+#> Warning: Removed 148 rows containing missing values or values outside the scale range
+#> (`geom_ribbon()`).
+
+```
