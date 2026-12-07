@@ -1,8 +1,8 @@
 Package: hvtiPlotR
 Type: Package
 Title: Themes and Clinical Plot Functions for Cleveland Clinic Figures
-Version: 2.8.27
-Date: 2026-12-05
+Version: 2.8.28
+Date: 2026-12-07
 Authors@R: c(
     person(
       "John", "Ehrlinger",
