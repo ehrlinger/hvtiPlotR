@@ -1959,5 +1959,5 @@ sessionInfo()
     [46] tibble_3.3.1            tidyselect_1.2.1        knitr_1.52
     [49] farver_2.1.2            htmltools_0.5.9         patchwork_1.3.2
     [52] labeling_0.4.3          rmarkdown_2.32          ggalluvial_0.12.6
-    [55] compiler_4.6.2          S7_1.0.0                askpass_1.2.1
+    [55] compiler_4.6.2          S7_1.0.1                askpass_1.2.1
     [58] openssl_2.6.0          

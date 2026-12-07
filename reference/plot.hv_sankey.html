@@ -140,6 +140,17 @@ Compose with <code><a href="https://ggplot2.tidyverse.org/reference/scale_manual
 and <code><a href="hvtiPlotR-themes.html">theme_hv_manuscript</a></code>.</p>
     </div>
     <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The x scale leaves extra room right of the last column, where its
+node labels hang. The room grows with the number of columns and with
+<code>label_size</code>, sized for a figure about 6.5 in wide; a much narrower
+figure may need a larger <code>expand</code> on the x scale. The y axis (text, ticks, line and title) is dropped:
+the vertical position is ggsankey's stacking coordinate and has no
+meaning for a reader. It is removed with <code>guides(y = "none")</code>, so it
+stays off when a complete theme such as <code><a href="hvtiPlotR-themes.html">theme_hv_manuscript</a></code>
+is added afterwards.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="hv_sankey.html">hv_sankey</a></code>, <code><a href="hvtiPlotR-themes.html">theme_hv_manuscript</a></code></p></div>
     </div>

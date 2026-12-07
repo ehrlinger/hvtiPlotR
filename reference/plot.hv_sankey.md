@@ -81,6 +81,18 @@ using ggsankey geoms. Compose with
 [`theme()`](https://ggplot2.tidyverse.org/reference/theme.html), and
 [`theme_hv_manuscript`](https://ehrlinger.github.io/hvtiPlotR/reference/hvtiPlotR-themes.md).
 
+## Details
+
+The x scale leaves extra room right of the last column, where its node
+labels hang. The room grows with the number of columns and with
+`label_size`, sized for a figure about 6.5 in wide; a much narrower
+figure may need a larger `expand` on the x scale. The y axis (text,
+ticks, line and title) is dropped: the vertical position is ggsankey's
+stacking coordinate and has no meaning for a reader. It is removed with
+`guides(y = "none")`, so it stays off when a complete theme such as
+[`theme_hv_manuscript`](https://ehrlinger.github.io/hvtiPlotR/reference/hvtiPlotR-themes.md)
+is added afterwards.
+
 ## See also
 
 [`hv_sankey`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_sankey.md),
