@@ -1,5 +1,66 @@
 # Changelog
 
+## hvtiPlotR 2.8.28
+
+- [`plot.hv_sankey()`](https://ehrlinger.github.io/hvtiPlotR/reference/plot.hv_sankey.md)
+  leaves room right of the last column, so its node labels are no longer
+  cut off at the panel edge (an “n = 114” label read “n = 11” with eight
+  columns). It also drops the y axis: the vertical position is
+  ggsankey’s stacking coordinate, which means nothing to a reader. The
+  axis stays off when a complete theme such as
+  [`theme_hv_manuscript()`](https://ehrlinger.github.io/hvtiPlotR/reference/hvtiPlotR-themes.md)
+  is added afterwards.
+
+- [`hv_ph_location()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_ph_location.md)
+  and the PNG path of
+  [`hv_add_plot()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_add_plot.md)
+  open a graphics device of their own to measure or draw the plot. They
+  now close only that device and make the caller’s device current again.
+  Before, closing it left whichever device R chose next as current,
+  which need not be the one the caller had.
+
+- Release-gate fixes from a full CRAN Cookbook audit: the eight exported
+  methods with an Rd page of their own and no examples
+  ([`plot()`](https://rdrr.io/r/graphics/plot.default.html) for
+  `hv_consort`, `hv_correlation_matrix`, `hv_hazard`, `hv_nnt` and
+  `hv_survival_difference`;
+  [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html),
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  and [`summary()`](https://rdrr.io/r/base/summary.html) for `hv_data`)
+  now have examples; the commented-out code in the
+  [`hv_ph_location()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_ph_location.md)
+  and
+  [`hv_longitudinal()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_longitudinal.md)
+  examples now runs;
+  [`hv_legend_inside()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_legend_inside.md)’s
+  example no longer guards ggplot2, which is imported; the introductory
+  vignette puts back the ggplot2 theme it sets; and DESCRIPTION spells
+  out HVTI (Heart, Vascular and Thoracic Institute), with a Title of 63
+  characters.
+
+- `Suggests` asks for hvtiRpropensity 0.2.3 or later, the first release
+  with the `covariate_cols` argument the covariate-balance tests use;
+  with an older install those tests skip.
+
+- The Sankey layers
+  [`plot.hv_sankey()`](https://ehrlinger.github.io/hvtiPlotR/reference/plot.hv_sankey.md)
+  draws are now part of hvtiPlotR, adapted from David Sjoberg’s
+  ‘ggsankey’ (MIT license; credited in `Authors@R` and
+  `inst/COPYRIGHTS`). ‘ggsankey’ is not on CRAN, and as a hard
+  dependency it failed `R CMD check --as-cran`‘s incoming-feasibility
+  check; it is no longer a dependency, and a fresh install still draws
+  Sankeys with nothing more to install. A test compares the built layers
+  with ’ggsankey’‘s own output, for both `flow_fill` settings. ’dplyr’,
+  which ‘ggsankey’ used and an install already pulled in, joins
+  `Imports`.
+
+- `Remotes` names only ‘hvtiRpropensity’ now, the one other package not
+  on CRAN (in `Suggests`), so
+  `remotes::install_github(dependencies = TRUE)` and pak still install
+  it. `Additional_repositories: https://ehrlinger.r-universe.dev` points
+  [`install.packages()`](https://rdrr.io/r/utils/install.packages.html)
+  and `R CMD check` at it too.
+
 ## hvtiPlotR 2.8.27
 
 - The vignette’s author link pointed at a retired Lerner staff page that

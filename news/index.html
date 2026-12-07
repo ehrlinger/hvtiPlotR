@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">hvtiPlotR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.8.27</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.8.28</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,6 +53,15 @@
       <small>Source: <a href="https://github.com/ehrlinger/hvtiPlotR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.8.28" id="hvtiplotr-2828">hvtiPlotR 2.8.28<a class="anchor" aria-label="anchor" href="#hvtiplotr-2828"></a></h2>
+<ul><li><p><code><a href="../reference/plot.hv_sankey.html">plot.hv_sankey()</a></code> leaves room right of the last column, so its node labels are no longer cut off at the panel edge (an “n = 114” label read “n = 11” with eight columns). It also drops the y axis: the vertical position is ggsankey’s stacking coordinate, which means nothing to a reader. The axis stays off when a complete theme such as <code><a href="../reference/hvtiPlotR-themes.html">theme_hv_manuscript()</a></code> is added afterwards.</p></li>
+<li><p><code><a href="../reference/hv_ph_location.html">hv_ph_location()</a></code> and the PNG path of <code><a href="../reference/hv_add_plot.html">hv_add_plot()</a></code> open a graphics device of their own to measure or draw the plot. They now close only that device and make the caller’s device current again. Before, closing it left whichever device R chose next as current, which need not be the one the caller had.</p></li>
+<li><p>Release-gate fixes from a full CRAN Cookbook audit: the eight exported methods with an Rd page of their own and no examples (<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> for <code>hv_consort</code>, <code>hv_correlation_matrix</code>, <code>hv_hazard</code>, <code>hv_nnt</code> and <code>hv_survival_difference</code>; <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>, <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> for <code>hv_data</code>) now have examples; the commented-out code in the <code><a href="../reference/hv_ph_location.html">hv_ph_location()</a></code> and <code><a href="../reference/hv_longitudinal.html">hv_longitudinal()</a></code> examples now runs; <code><a href="../reference/hv_legend_inside.html">hv_legend_inside()</a></code>’s example no longer guards ggplot2, which is imported; the introductory vignette puts back the ggplot2 theme it sets; and DESCRIPTION spells out HVTI (Heart, Vascular and Thoracic Institute), with a Title of 63 characters.</p></li>
+<li><p><code>Suggests</code> asks for hvtiRpropensity 0.2.3 or later, the first release with the <code>covariate_cols</code> argument the covariate-balance tests use; with an older install those tests skip.</p></li>
+<li><p>The Sankey layers <code><a href="../reference/plot.hv_sankey.html">plot.hv_sankey()</a></code> draws are now part of hvtiPlotR, adapted from David Sjoberg’s ‘ggsankey’ (MIT license; credited in <code>Authors@R</code> and <code>inst/COPYRIGHTS</code>). ‘ggsankey’ is not on CRAN, and as a hard dependency it failed <code>R CMD check --as-cran</code>‘s incoming-feasibility check; it is no longer a dependency, and a fresh install still draws Sankeys with nothing more to install. A test compares the built layers with ’ggsankey’‘s own output, for both <code>flow_fill</code> settings. ’dplyr’, which ‘ggsankey’ used and an install already pulled in, joins <code>Imports</code>.</p></li>
+<li><p><code>Remotes</code> names only ‘hvtiRpropensity’ now, the one other package not on CRAN (in <code>Suggests</code>), so <code>remotes::install_github(dependencies = TRUE)</code> and pak still install it. <code>Additional_repositories: https://ehrlinger.r-universe.dev</code> points <code><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages()</a></code> and <code>R CMD check</code> at it too.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.8.27" id="hvtiplotr-2827">hvtiPlotR 2.8.27<a class="anchor" aria-label="anchor" href="#hvtiplotr-2827"></a></h2>
 <ul><li><p>The vignette’s author link pointed at a retired Lerner staff page that now redirects to a 404; it points at the author’s ORCID record instead.</p></li>
