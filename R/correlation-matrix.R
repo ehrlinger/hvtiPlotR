@@ -164,6 +164,11 @@ hv_correlation_matrix <- function(data, var_cols, labels = NULL,
 #' @param ... Ignored.
 #' @return A `ggplot` object.
 #' @importFrom rlang .data
+#' @examples
+#' cm <- hv_correlation_matrix(sample_correlation_data(),
+#'                             c("a1c", "glucose", "creatinine"))
+#' plot(cm, alpha = 0.2) + theme_hv_manuscript()
+#'
 #' @export
 plot.hv_correlation_matrix <- function(x, alpha = 0.3, point_size = 0.6, ...) {
   .check_alpha(alpha)

@@ -132,6 +132,10 @@ plot.hv_data <- function(x, ...) {
 #' @param ...    Forwarded to the underlying `print()` method.
 #'
 #' @return `object`, invisibly.
+#' @examples
+#' cm <- hv_correlation_matrix(sample_correlation_data(), c("a1c", "glucose"))
+#' summary(cm)
+#'
 #' @export
 summary.hv_data <- function(object, ...) {
   print(object, ...)
@@ -159,6 +163,10 @@ summary.hv_data <- function(object, ...) {
 #'   `plot()` method returns one, e.g. for `hv_upset`).
 #'
 #' @importFrom ggplot2 autoplot
+#' @examples
+#' cm <- hv_correlation_matrix(sample_correlation_data(), c("a1c", "glucose"))
+#' ggplot2::autoplot(cm)
+#'
 #' @export
 autoplot.hv_data <- function(object, ...) {
   plot(object, ...)
@@ -189,6 +197,10 @@ ggplot2::autoplot
 #' @param ...       Ignored.
 #'
 #' @return The `data.frame` stored in `x$data`.
+#' @examples
+#' cm <- hv_correlation_matrix(sample_correlation_data(), c("a1c", "glucose"))
+#' head(as.data.frame(cm))
+#'
 #' @export
 # row.names is dictated by the as.data.frame generic, not chosen here. Renaming
 # it would break the signature match that S3 dispatch relies on.

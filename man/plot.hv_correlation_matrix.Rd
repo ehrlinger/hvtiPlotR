@@ -22,3 +22,9 @@ A \code{ggplot} object.
 Bare scatter-plot matrix: points only, free scales per panel, variable
 names in the strips. Decorate with a \verb{theme_hv_*()} theme.
 }
+\examples{
+cm <- hv_correlation_matrix(sample_correlation_data(),
+                            c("a1c", "glucose", "creatinine"))
+plot(cm, alpha = 0.2) + theme_hv_manuscript()
+
+}

@@ -106,3 +106,19 @@ test_that("patchwork compositions are accepted", {
   expect_type(loc, "list")
   expect_named(loc, c("width", "height", "left", "top"))
 })
+
+test_that("hv_ph_location leaves the caller's device current", {
+  # Three open devices with the middle one current: closing a new device
+  # without restoring would make device 2 current, not the caller's.
+  withr::local_pdf(NULL)
+  withr::local_pdf(NULL)
+  withr::local_pdf(NULL)
+  grDevices::dev.set(grDevices::dev.prev())
+  caller <- grDevices::dev.cur()
+  n_open <- length(grDevices::dev.list())
+  p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point()
+  hv_ph_location(p, panel_width = 6, panel_height = 4,
+                 panel_left = 0.5, panel_top = 1.5)
+  expect_identical(grDevices::dev.cur(), caller)
+  expect_length(grDevices::dev.list(), n_open)
+})
