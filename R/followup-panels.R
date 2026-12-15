@@ -51,6 +51,12 @@
 #' an echo strictly after the patient's event, but the panels' echo ticks still
 #' show every echo, including those after the event.
 #'
+#' **Echoes after death.** An echo after the patient's death cannot be valid, so
+#' it is kept, warned about once and counted in `meta$n_echo_after_death`, on
+#' both echo routes, with or without `echo_by`. Without `echo_by`, a patient's
+#' death time is that of the earliest panel whose `status` flags a death; with
+#' it, the `death` and `death_time` of the `echo_by` entry.
+#'
 #' **An operation before the origin**, a negative `opyrs_col`, is drawn where
 #' it falls, to the left of where the diagonal starts, with a warning, and
 #' counted in `meta$n_opyrs_negative`. It usually means the build counted
@@ -414,7 +420,12 @@ hv_followup_panels <- function(data,
   }
   echo_out <- NULL
   if (echo_table_wanted) {
-    outcome <- NULL
+    # Without echo_by a patient's death time is the earliest panel that flags a death: panels are death panels.
+    panel_death <- lapply(panels, function(p) {
+      ifelse(as.logical(data[[p$status]]) %in% TRUE, as.numeric(data[[p$time]]), NA_real_)
+    })
+    outcome <- data.frame(outcome = rep("All", nrow(data)), event_time = NA_real_,
+                          death_time = do.call(pmin, c(unname(panel_death), na.rm = TRUE)))
     if (!is.null(echo_by)) {
       e <- events[[echo_by]]
       label <- if (!is.null(e$label)) e$label else if (length(e$event) == 1L) echo_by else e$event

@@ -138,6 +138,12 @@ symptom, and stop.
 an echo strictly after the patient's event, but the panels' echo ticks still
 show every echo, including those after the event.
 
+\strong{Echoes after death.} An echo after the patient's death cannot be valid, so
+it is kept, warned about once and counted in \code{meta$n_echo_after_death}, on
+both echo routes, with or without \code{echo_by}. Without \code{echo_by}, a patient's
+death time is that of the earliest panel whose \code{status} flags a death; with
+it, the \code{death} and \code{death_time} of the \code{echo_by} entry.
+
 \strong{An operation before the origin}, a negative \code{opyrs_col}, is drawn where
 it falls, to the left of where the diagonal starts, with a warning, and
 counted in \code{meta$n_opyrs_negative}. It usually means the build counted

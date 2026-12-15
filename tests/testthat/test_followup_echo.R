@@ -518,3 +518,34 @@ test_that("an echo of a patient with no operation interval does not move the est
                                             echo = e, echo_time_col = "iv_echo", id_col = "id"))
   expect_lt(fp$meta$close_date, as.Date("2010-01-01"))
 })
+
+# Review of #285, finding 2: after-death echoes are counted without echo_by.
+death_data <- data.frame(id = 1:2, iv_opyrs = c(0, 1), dead = c(0, 1), iv_dead = c(5, 4))
+
+test_that("without echo_by an echo after the patient's death is counted and warned once, long route", {
+  e <- data.frame(id = c(1, 2, 2), iv_echo = c(2, 3, 5))
+  w <- testthat::capture_warnings(
+    fp <- hv_followup_panels(death_data, origin_year = 2000, panels = reach_panel,
+                             echo = e, echo_time_col = "iv_echo", id_col = "id")
+  )
+  expect_length(grep("fall after the patient's death", w), 1L)
+  expect_identical(fp$meta$n_echo_after_death, 1L)
+})
+
+test_that("without echo_by an echo after the patient's death is counted and warned once, per-patient route", {
+  d <- transform(death_data, last = c(2, 5))
+  w <- testthat::capture_warnings(
+    fp <- hv_followup_panels(d, origin_year = 2000, panels = reach_panel, echo_time_col = "last", id_col = "id")
+  )
+  expect_length(grep("fall after the patient's death", w), 1L)
+  expect_identical(fp$meta$n_echo_after_death, 1L)
+})
+
+test_that("the death time is the earliest panel that flags the death", {
+  d <- transform(death_data, cs_dead = c(0, 1), iv_cs = c(9, 3))
+  panels <- c(reach_panel, list(cs = list(status = "cs_dead", time = "iv_cs")))
+  e <- data.frame(id = 2, iv_echo = 3.5)
+  fp <- suppressWarnings(hv_followup_panels(d, origin_year = 2000, panels = panels,
+                                            echo = e, echo_time_col = "iv_echo", id_col = "id"))
+  expect_identical(fp$meta$n_echo_after_death, 1L)
+})
