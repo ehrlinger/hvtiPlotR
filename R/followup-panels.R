@@ -35,7 +35,8 @@
 #' **The close date** is `close_date` when given. When `NULL` it is estimated
 #' as the latest operation plus follow-up in the data, rounded up to a whole day so
 #' it is never before any follow-up: the date follow-up is known to reach, which
-#' is not necessarily the date it was closed.
+#' is not necessarily the date it was closed. With echo input, the latest echo
+#' (its patient's operation plus the echo interval) counts as follow-up too.
 #' `meta$close_source` says which, so a report can too.
 #'
 #' Every check runs before any panel is built. Every column named anywhere is
@@ -352,6 +353,18 @@ hv_followup_panels <- function(data,
   study_end <- study_start + round(max(opyrs, na.rm = TRUE) * year_days)
   if (is.null(close_date)) {
     reach <- max(vapply(time_cols, function(v) max(opyrs + data[[v]], na.rm = TRUE), numeric(1L)))
+    # Echoes extend the reach: an echo is follow-up too. Only those with a place on the x-axis count.
+    if (has_echo) {
+      echo_reach <- if (!long_echo) {
+        opyrs + data[[echo_time_col]]
+      } else if (!is.null(id_col)) {
+        m <- match(echo[[id_col]], data[[id_col]], incomparables = NA)
+        data[[opyrs_col]][m] + echo[[echo_time_col]]
+      } else {
+        echo[[eo]] + echo[[echo_time_col]]
+      }
+      if (any(!is.na(echo_reach))) reach <- max(reach, echo_reach, na.rm = TRUE)
+    }
     close <- max(study_end, study_start + ceiling(reach * year_days))
     close_source <- "estimated: the latest operation plus follow-up in the data"
   } else {

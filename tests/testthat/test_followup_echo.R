@@ -486,3 +486,35 @@ test_that("the per-patient route counts a last echo whose patient has no operati
   expect_length(grep("excluded from the death panel", w), 1L)
   expect_identical(fp$meta$n_echo_opyrs_missing, 2L)
 })
+
+# Review of #285, finding 1: the estimated close date counts echoes.
+reach_data <- data.frame(id = 1:2, iv_opyrs = c(0, 1), dead = 0, iv_dead = c(5, 4))
+reach_panel <- list(all = list(status = "dead", time = "iv_dead"))
+reach_echo <- data.frame(id = 1:2, iv_echo = c(7, 4))
+
+test_that("the estimated close date reaches the echoes, long route with id_col", {
+  fp <- hv_followup_panels(reach_data, origin_year = 2000, panels = reach_panel,
+                           echo = reach_echo, echo_time_col = "iv_echo", id_col = "id")
+  expect_gte(fp$meta$close_date, as.Date("2007-01-01"))
+  expect_identical(fp$meta$n_potential_over, 0L)
+  expect_lte(max(fp$tables$potential$percent), 100)
+})
+
+test_that("the estimated close date reaches the echoes, per-patient route and no id_col", {
+  d <- transform(reach_data, last = c(7, 4))
+  fp <- hv_followup_panels(d, origin_year = 2000, panels = reach_panel, echo_time_col = "last")
+  expect_gte(fp$meta$close_date, as.Date("2007-01-01"))
+  e <- data.frame(iv_opyrs = c(0, 1), iv_echo = c(7, 4))
+  fp <- hv_followup_panels(reach_data, origin_year = 2000, panels = reach_panel,
+                           echo = e, echo_time_col = "iv_echo")
+  expect_gte(fp$meta$close_date, as.Date("2007-01-01"))
+})
+
+test_that("an echo of a patient with no operation interval does not move the estimated close", {
+  d <- reach_data
+  d$iv_opyrs[2] <- NA
+  e <- data.frame(id = 2, iv_echo = 50)
+  fp <- suppressWarnings(hv_followup_panels(d, origin_year = 2000, panels = reach_panel,
+                                            echo = e, echo_time_col = "iv_echo", id_col = "id"))
+  expect_lt(fp$meta$close_date, as.Date("2010-01-01"))
+})

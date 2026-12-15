@@ -4,4 +4,4 @@
 
 * `plot.hv_followup_panels()` adds the echo triangle (last echo against operation date), the echoes-per-patient figure (`echo_count`, and `echo_count_by` faceted by outcome under `echo_by`) and, with `potential = TRUE`, one percentage-of-potential figure per panel and for echo. The panel figures are unchanged and still come first, by panel name.
 
-* The estimated close date, when `close_date` is not given, is now rounded up to a whole day rather than to the nearest, so no recorded follow-up falls after it. It can be one day later than before.
+* The estimated close date, when `close_date` is not given, is now rounded up to a whole day rather than to the nearest, so no recorded follow-up falls after it, and with echo input it reaches the latest echo as well, so an echo cannot read over 100% of potential. It can be later than before.

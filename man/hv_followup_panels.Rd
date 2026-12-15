@@ -122,7 +122,8 @@ whatever \code{study_start} is. It ends at the latest operation in the data.
 \strong{The close date} is \code{close_date} when given. When \code{NULL} it is estimated
 as the latest operation plus follow-up in the data, rounded up to a whole day so
 it is never before any follow-up: the date follow-up is known to reach, which
-is not necessarily the date it was closed.
+is not necessarily the date it was closed. With echo input, the latest echo
+(its patient's operation plus the echo interval) counts as follow-up too.
 \code{meta$close_source} says which, so a report can too.
 
 Every check runs before any panel is built. Every column named anywhere is
