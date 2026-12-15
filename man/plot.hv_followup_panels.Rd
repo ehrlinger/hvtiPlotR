@@ -4,7 +4,7 @@
 \alias{plot.hv_followup_panels}
 \title{Plot an hv_followup_panels object}
 \usage{
-\method{plot}{hv_followup_panels}(x, alpha = 0.5, ...)
+\method{plot}{hv_followup_panels}(x, alpha = 0.5, potential = FALSE, echo_count = NULL, ...)
 }
 \arguments{
 \item{x}{An \code{hv_followup_panels} object.}
@@ -12,11 +12,23 @@
 \item{alpha}{Point transparency. Default \code{0.5}, which keeps a dense cohort
 readable as a distribution.}
 
+\item{potential}{\code{TRUE} adds one percentage-of-potential-follow-up figure
+per panel, and one for echo, named \verb{potential_<panel>} and
+\code{potential_echo}; y is shown from 0 to 100, and a value over 100 is kept
+in the data. Default \code{FALSE}.}
+
+\item{echo_count}{Whether to draw the echo count figure. \code{NULL} (default)
+draws it when a count exists; \code{TRUE} requires one and stops without it;
+\code{FALSE} skips it.}
+
 \item{...}{Passed to \code{\link[=plot.hv_followup]{plot.hv_followup()}}, for example \code{diagonal_color}.}
 }
 \value{
-A named list of bare \code{ggplot} objects, one per panel, in the order
-of \code{x$data}.
+A named list of bare \code{ggplot} objects: one per panel, in the order
+of \code{x$data}; then, with echo input, \code{echo}, \code{echo_count} and
+\code{echo_count_by}; then, with \code{potential = TRUE}, \verb{potential_<panel>} and
+\code{potential_echo}. With \code{echo_by}, the echo figures map color to
+\code{outcome}: \code{"No event"}, the event's label or labels, and \code{"Death"}.
 }
 \description{
 Draws one bare goodness-of-follow-up figure per panel, through

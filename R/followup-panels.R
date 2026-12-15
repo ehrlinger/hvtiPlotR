@@ -473,10 +473,20 @@ print.hv_followup_panels <- function(x, ...) {
 #' @param x An `hv_followup_panels` object.
 #' @param alpha Point transparency. Default `0.5`, which keeps a dense cohort
 #'   readable as a distribution.
+#' @param potential `TRUE` adds one percentage-of-potential-follow-up figure
+#'   per panel, and one for echo, named `potential_<panel>` and
+#'   `potential_echo`; y is shown from 0 to 100, and a value over 100 is kept
+#'   in the data. Default `FALSE`.
+#' @param echo_count Whether to draw the echo count figure. `NULL` (default)
+#'   draws it when a count exists; `TRUE` requires one and stops without it;
+#'   `FALSE` skips it.
 #' @param ... Passed to [plot.hv_followup()], for example `diagonal_color`.
 #'
-#' @return A named list of bare `ggplot` objects, one per panel, in the order
-#'   of `x$data`.
+#' @return A named list of bare `ggplot` objects: one per panel, in the order
+#'   of `x$data`; then, with echo input, `echo`, `echo_count` and
+#'   `echo_count_by`; then, with `potential = TRUE`, `potential_<panel>` and
+#'   `potential_echo`. With `echo_by`, the echo figures map color to
+#'   `outcome`: `"No event"`, the event's label or labels, and `"Death"`.
 #'
 #' @seealso [hv_followup_panels()], [plot.hv_followup()]
 #'
@@ -489,10 +499,54 @@ print.hv_followup_panels <- function(x, ...) {
 #'   ggplot2::scale_color_manual(values = c(Alive = "#377EB8", Dead = "#E41A1C")) +
 #'   ggplot2::labs(x = "Year of operation", y = "Follow-up (years)")
 #' @export
-plot.hv_followup_panels <- function(x, alpha = 0.5, ...) {
+plot.hv_followup_panels <- function(x, alpha = 0.5, potential = FALSE, echo_count = NULL, ...) {
   .check_alpha(alpha)
   types <- stats::setNames(x$data$type, x$data$panel)
-  lapply(stats::setNames(names(types), names(types)), function(nm) {
+  out <- lapply(stats::setNames(names(types), names(types)), function(nm) {
     plot(x$tables$panels[[nm]], type = types[[nm]], alpha = alpha, ...)
   })
+  no_count <- paste0("The echo count figure needs `echo` with one row per echo, or `echo_count_col` naming ",
+                     "each patient's count.")
+  et <- x$tables$echo
+  by <- !is.null(x$meta$echo_by)
+  if (!is.null(et)) {
+    et$operation_year <- x$meta$origin_year + et$opyrs
+    diag <- x$tables$panels[[1L]]$tables$diagonal
+    pt_aes <- if (by) ggplot2::aes(color = .data[["outcome"]], shape = .data[["outcome"]]) else ggplot2::aes()
+    out$echo <- ggplot2::ggplot(et, ggplot2::aes(.data[["operation_year"]], .data[["last_echo"]])) +
+      ggplot2::geom_point(pt_aes, alpha = alpha) +
+      ggplot2::geom_line(data = diag, ggplot2::aes(.data[["operation_year"]], .data[["follow_up"]]),
+                         inherit.aes = FALSE, linetype = "dashed", color = "orange")
+    has_count <- any(!is.na(et$n_echo))
+    if (isTRUE(echo_count) && !has_count) stop(no_count, call. = FALSE)
+    if (!isFALSE(echo_count) && has_count) {
+      cnt <- et[!is.na(et$n_echo), , drop = FALSE]
+      out$echo_count <- ggplot2::ggplot(cnt, ggplot2::aes(.data[["operation_year"]], .data[["n_echo"]])) +
+        ggplot2::geom_point(alpha = alpha)
+      if (by) {
+        out$echo_count_by <- ggplot2::ggplot(cnt, ggplot2::aes(.data[["operation_year"]], .data[["n_echo"]])) +
+          ggplot2::geom_point(ggplot2::aes(color = .data[["outcome"]]), alpha = alpha) +
+          ggplot2::facet_wrap(~outcome)
+      }
+    }
+  } else if (isTRUE(echo_count)) {
+    stop(no_count, call. = FALSE)
+  }
+  if (isTRUE(potential)) {
+    clash <- grep("^potential_", names(types), value = TRUE)
+    if (length(clash)) {
+      stop("Panel name(s) ", paste(clash, collapse = ", "), " collide with the potential figures' names; ",
+           "rename the panel.", call. = FALSE)
+    }
+    pt <- x$tables$potential
+    pt$operation_year <- x$meta$origin_year + pt$opyrs
+    for (nm in unique(pt$panel)) {
+      out[[paste0("potential_", nm)]] <-
+        ggplot2::ggplot(pt[pt$panel == nm, , drop = FALSE],
+                        ggplot2::aes(.data[["operation_year"]], .data[["percent"]])) +
+        ggplot2::geom_point(alpha = alpha) +
+        ggplot2::coord_cartesian(ylim = c(0, 100))
+    }
+  }
+  out
 }

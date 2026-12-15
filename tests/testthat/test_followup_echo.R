@@ -243,3 +243,35 @@ test_that("the one-day cap: two days over is kept and counted, under half a day 
   expect_identical(capped$table$percent, 100)
   expect_identical(capped$n_over, 0L)
 })
+
+test_that("the echo figures carry data and are named after the panels", {
+  fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, events = ev,
+                           echo = long_echo, echo_time_col = "iv_echo", id_col = "id", echo_by = "ev")
+  p <- plot(fp, potential = TRUE)
+  expect_identical(names(p), c("all", "ev", "echo", "echo_count", "echo_count_by",
+                               "potential_all", "potential_ev", "potential_echo"))
+  for (nm in names(p)) expect_plot_has_data(p[[nm]])
+  built <- ggplot2::ggplot_build(p$echo)
+  expect_identical(nrow(built$data[[1]]), nrow(fp$tables$echo))
+  expect_s3_class(p$echo_count_by$facet, "FacetWrap")
+})
+
+test_that("without echo_by the echo figures are one color and there is no by-outcome count", {
+  fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths,
+                           echo = long_echo, echo_time_col = "iv_echo", id_col = "id")
+  p <- plot(fp)
+  expect_false("echo_count_by" %in% names(p))
+  expect_null(p$echo$layers[[1]]$mapping$colour)
+})
+
+test_that("the count figure needs a count, and says how to give one", {
+  dta$last <- ifelse(dta$id <= 40, 1, NA)
+  fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, echo_time_col = "last", id_col = "id")
+  expect_false("echo_count" %in% names(plot(fp)))
+  expect_error(plot(fp, echo_count = TRUE), "needs `echo` with one row per echo, or `echo_count_col`")
+})
+
+test_that("potential = TRUE refuses a panel name that would collide", {
+  fp <- hv_followup_panels(dta, origin_year = 1990, panels = list(potential_x = all_deaths$all))
+  expect_error(plot(fp, potential = TRUE), "potential_x")
+})

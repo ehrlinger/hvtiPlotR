@@ -167,7 +167,7 @@ test_that("echo reaches every panel, from a patient column or an echo frame", {
   d$iv_echo <- d$iv_dead / 2
   fp <- hv_followup_panels(d, origin_year = 1990, panels = all_deaths, events = ev,
                            echo_time_col = "iv_echo")
-  for (p in plot(fp)) expect_identical(layer_row_counts(p)[[length(p$layers)]], nrow(d))
+  for (p in plot(fp)[fp$data$panel]) expect_identical(layer_row_counts(p)[[length(p$layers)]], nrow(d))
   echo <- data.frame(iv_opyrs = d$iv_opyrs[1:5], iv_echo = 1)
   fp <- hv_followup_panels(d, origin_year = 1990, panels = all_deaths, events = ev,
                            echo = echo, echo_time_col = "iv_echo")
