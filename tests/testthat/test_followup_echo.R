@@ -449,3 +449,16 @@ test_that("without echo_by, the echo potential counts living patients only", {
   fp2 <- hv_followup_panels(d, origin_year = 1990, panels = all_deaths, echo_time_col = "last", id_col = "id")
   expect_identical(sum(fp2$tables$potential$panel == "echo"), sum(d$id <= 40 & d$dead == 0))
 })
+
+test_that("echo potential counts a patient alive only when no panel flags a death", {
+  d <- dta
+  d$cs_dead <- 0L
+  panels <- list(cs = list(status = "cs_dead", time = "iv_dead"), all = all_deaths$all)
+  fp <- hv_followup_panels(d, origin_year = 1990, panels = panels,
+                           echo = long_echo, echo_time_col = "iv_echo", id_col = "id")
+  other_cause <- d$id[d$dead == 1 & d$id %in% fp$tables$echo$id]
+  expect_gt(length(other_cause), 0L)
+  alive_ids <- fp$tables$echo$id[d$dead[match(fp$tables$echo$id, d$id)] == 0]
+  expect_lte(sum(fp$tables$potential$panel == "echo"), length(alive_ids))
+  expect_gt(sum(fp$tables$potential$panel == "echo"), 0L)
+})

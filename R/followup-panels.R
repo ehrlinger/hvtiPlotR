@@ -119,7 +119,8 @@
 #'     `percent` is `100 * recorded / potential`;
 #'     patients with no potential follow-up (operated on or after the close date) are left out;
 #'     `echo`, one row per patient with an echo (`id`, `opyrs`, `last_echo`,
-#'     `n_echo`, `outcome`); and `echo_points`, every echo kept (`opyrs`,
+#'     `n_echo`, `outcome`; a patient whose `echo_by` outcome is NA, because the event entry's columns
+#'     are incomplete, stays with outcome NA); and `echo_points`, every echo kept (`opyrs`,
 #'     `echo_time`, `outcome`). `echo` and `echo_points` are present only with
 #'     the echo table, not with no echo input, or with `echo` and no `id_col`.}
 #' }
@@ -410,15 +411,18 @@ hv_followup_panels <- function(data,
     echo_out <- .followup_echo_table(data, id_col, opyrs_col, echo, echo_time_col, echo_count_col, outcome)
     if (echo_out$n_unmatched + echo_out$n_opyrs_missing > 0L) {
       warning(echo_out$n_unmatched, " echo(es) match no patient in `data` and ", echo_out$n_opyrs_missing,
-              " belong to patients with no `", opyrs_col, "`; they are left out and counted in meta.",
+              " belong to patients with no `", opyrs_col, "`; they are left out of the echo table and echo figures ",
+              "and counted in meta.",
               if (echo_out$n_unmatched > 0L) {
                 " The id columns may differ in type or format (e.g. numeric vs character)."
               }, call. = FALSE)
     }
   }
-  # Without echo_by, echo potential counts the living, by the first death panel's indicator.
-  first <- data[[panels[[1L]]$status]]
-  echo_alive <- if (!is.null(echo_out)) !is.na(first[echo_out$rows]) & !as.logical(first[echo_out$rows])
+  # Without echo_by, echo potential counts the living: no panel's status flags a death, and at least
+  # one panel's status is known. A cause-specific panel alone would count other-cause deaths as alive.
+  dead <- Reduce(`|`, lapply(panels, function(p) as.logical(data[[p$status]]) %in% TRUE))
+  known <- Reduce(`|`, lapply(panels, function(p) !is.na(data[[p$status]])))
+  echo_alive <- if (!is.null(echo_out)) (!dead & known)[echo_out$rows]
   potential <- .followup_potential(data, opyrs_col, study_start, close, panels, events, echo_out$table, echo_alive)
   if (potential$n_over > 0L) {
     warning(potential$n_over, " patient-panel(s) record follow-up past the close date (over 100% of potential); ",

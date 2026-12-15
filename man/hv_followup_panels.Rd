@@ -92,7 +92,8 @@ an event panel and, for echo, alive with no event under \code{echo_by} and alive
 \code{percent} is \code{100 * recorded / potential};
 patients with no potential follow-up (operated on or after the close date) are left out;
 \code{echo}, one row per patient with an echo (\code{id}, \code{opyrs}, \code{last_echo},
-\code{n_echo}, \code{outcome}); and \code{echo_points}, every echo kept (\code{opyrs},
+\code{n_echo}, \code{outcome}; a patient whose \code{echo_by} outcome is NA, because the event entry's columns
+are incomplete, stays with outcome NA); and \code{echo_points}, every echo kept (\code{opyrs},
 \code{echo_time}, \code{outcome}). \code{echo} and \code{echo_points} are present only with
 the echo table, not with no echo input, or with \code{echo} and no \code{id_col}.}
 }
