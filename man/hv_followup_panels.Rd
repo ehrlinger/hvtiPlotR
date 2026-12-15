@@ -70,7 +70,8 @@ event day is kept. \code{meta$n_echo_after_event} counts those dropped.}
 
 \item{echo_count_col}{For one echo per patient: the column of \code{data} holding
 each patient's echo count, for the echo count figure. Ignored, with a
-warning, when \code{echo} is given, because the count is derived.}
+warning, when \code{echo} is given, because the count is derived. A non-missing
+value must be a finite, nonnegative whole number, or it stops.}
 }
 \value{
 An object of class \code{c("hv_followup_panels", "hv_data")}:

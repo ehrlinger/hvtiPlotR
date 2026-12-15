@@ -105,7 +105,8 @@
 #'   event day is kept. `meta$n_echo_after_event` counts those dropped.
 #' @param echo_count_col For one echo per patient: the column of `data` holding
 #'   each patient's echo count, for the echo count figure. Ignored, with a
-#'   warning, when `echo` is given, because the count is derived.
+#'   warning, when `echo` is given, because the count is derived. A non-missing
+#'   value must be a finite, nonnegative whole number, or it stops.
 #'
 #' @return An object of class `c("hv_followup_panels", "hv_data")`:
 #' \describe{
@@ -282,6 +283,14 @@ hv_followup_panels <- function(data,
   if (length(not_numeric)) {
     stop("Interval column(s) must be numeric years: ", paste(not_numeric, collapse = ", "), ".",
          call. = FALSE)
+  }
+  if (!is.null(echo_count_col)) {
+    n <- data[[echo_count_col]]
+    n <- n[!is.na(n)]
+    if (any(!is.finite(n) | n < 0 | n != round(n))) {
+      stop("`echo_count_col` (", echo_count_col, ") must hold finite, nonnegative whole numbers; ",
+           "a count like 1.9 or -2 is not an echo count.", call. = FALSE)
+    }
   }
   if (long_echo) {
     if (!echo_time_col %in% names(echo) || !is.numeric(echo[[echo_time_col]])) {

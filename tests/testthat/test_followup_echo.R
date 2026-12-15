@@ -592,3 +592,20 @@ test_that("six or fewer outcome levels still map shape", {
   expect_no_warning(b <- ggplot2::ggplot_build(p))
   expect_false(anyNA(b$data[[1]]$shape))
 })
+
+# Review of #285, finding 4: a per-patient echo count must be a whole number.
+test_that("a per-patient echo count that is not a finite, nonnegative whole number stops before any panel", {
+  d <- data.frame(id = 1:3, iv_opyrs = 0, dead = 0, iv_dead = 5, last = 1, cnt = c(1.9, -2, 0))
+  expect_error(hv_followup_panels(d, origin_year = 2000, panels = reach_panel, echo_time_col = "last",
+                                  id_col = "id", echo_count_col = "cnt"),
+               "`echo_count_col` \\(cnt\\) must hold finite, nonnegative whole numbers")
+  for (bad in list(-2, 1.9, Inf)) {
+    d$cnt <- c(1, bad, NA)
+    expect_error(hv_followup_panels(d, origin_year = 2000, panels = reach_panel, echo_time_col = "last",
+                                    id_col = "id", echo_count_col = "cnt"), "whole numbers")
+  }
+  d$cnt <- c(1, 0, NA)
+  fp <- hv_followup_panels(d, origin_year = 2000, panels = reach_panel, echo_time_col = "last",
+                           id_col = "id", echo_count_col = "cnt")
+  expect_identical(fp$tables$echo$n_echo, c(1L, 0L, NA))
+})
