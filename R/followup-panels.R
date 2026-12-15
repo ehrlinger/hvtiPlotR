@@ -100,14 +100,14 @@
 #'     `n_excluded`.}
 #'   \item{`$meta`}{Named list: `opyrs_col`, `origin_year`, `origin_source`, `study_start`,
 #'     `study_end`, `first_operation`, `close_date`, `close_source`,
-#'     `n_obs`, `n_opyrs_missing` and `n_opyrs_negative`; with the echo table,
+#'     `n_obs`, `n_opyrs_missing` and `n_opyrs_negative`; only with the echo table,
 #'     also `echo_by`, `n_echo_after_event`, `n_echo_after_death`,
 #'     `n_echo_unmatched` and `n_echo_negative`.}
 #'   \item{`$tables`}{`panels`, a named list of [hv_followup()] objects;
 #'     `echo`, one row per patient with an echo (`id`, `opyrs`, `last_echo`,
 #'     `n_echo`, `outcome`); and `echo_points`, every echo kept (`opyrs`,
-#'     `echo_time`, `outcome`). Both are `NULL` without echo input, or with
-#'     `echo` and no `id_col`.}
+#'     `echo_time`, `outcome`). `echo` and `echo_points` are present only with
+#'     the echo table, not with no echo input, or with `echo` and no `id_col`.}
 #' }
 #'
 #' @seealso [plot.hv_followup_panels()], [hv_followup()]
@@ -235,7 +235,7 @@ hv_followup_panels <- function(data,
   if (echo_table_wanted) {
     taken <- intersect(c(names(panels), names(events)), c("echo", "echo_count", "echo_count_by"))
     if (length(taken)) {
-      stop(paste(taken, collapse = ", "), " is a name the echo figures use; rename the panel.", call. = FALSE)
+      stop(paste(taken, collapse = ", "), " is a name the echo figures use; rename the panel or event.", call. = FALSE)
     }
   }
 
@@ -252,7 +252,10 @@ hv_followup_panels <- function(data,
   if (long_echo && !is.null(id_col) && !id_col %in% names(echo)) {
     stop("`id_col` (", id_col, ") is not a column of `echo`.", call. = FALSE)
   }
-  not_numeric <- Filter(function(v) !is.numeric(data[[v]]), c(opyrs_col, time_cols))
+  # The per-patient echo interval is read from `data`, so it is an interval column too.
+  echo_data_col <- if (has_echo && !long_echo) echo_time_col
+  not_numeric <- Filter(function(v) v %in% names(data) && !is.numeric(data[[v]]),
+                        c(opyrs_col, time_cols, echo_data_col, echo_count_col))
   if (length(not_numeric)) {
     stop("Interval column(s) must be numeric years: ", paste(not_numeric, collapse = ", "), ".",
          call. = FALSE)
@@ -365,9 +368,7 @@ hv_followup_panels <- function(data,
   summary <- do.call(rbind, unname(rows))
   rownames(summary) <- NULL
 
-  new_hv_data(
-    data = summary,
-    meta = list(
+  meta <- list(
       opyrs_col       = opyrs_col,
       origin_year     = origin_year,
       origin_source   = origin_source,
@@ -378,16 +379,16 @@ hv_followup_panels <- function(data,
       close_source    = close_source,
       n_obs           = nrow(data),
       n_opyrs_missing = sum(is.na(opyrs)),
-      n_opyrs_negative = n_negative,
-      echo_by            = echo_by,
-      n_echo_after_event = echo_out$n_after_event,
-      n_echo_after_death = echo_out$n_after_death,
-      n_echo_unmatched   = echo_out$n_unmatched,
-      n_echo_negative    = echo_out$n_negative
-    ),
-    tables   = list(panels = built, echo = echo_out$table, echo_points = echo_out$points),
-    subclass = "hv_followup_panels"
+      n_opyrs_negative = n_negative
   )
+  tables <- list(panels = built)
+  if (!is.null(echo_out)) {
+    meta <- c(meta, list(echo_by = echo_by, n_echo_after_event = echo_out$n_after_event,
+                         n_echo_after_death = echo_out$n_after_death, n_echo_unmatched = echo_out$n_unmatched,
+                         n_echo_negative = echo_out$n_negative))
+    tables <- c(tables, list(echo = echo_out$table, echo_points = echo_out$points))
+  }
+  new_hv_data(data = summary, meta = meta, tables = tables, subclass = "hv_followup_panels")
 }
 
 

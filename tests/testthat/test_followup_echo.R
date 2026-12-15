@@ -155,3 +155,23 @@ test_that("a panel may not take a name the echo figures use", {
                                   echo = long_echo, echo_time_col = "iv_echo", id_col = "id"),
                "echo is a name the echo figures use")
 })
+
+test_that("without echo follow-up, meta and tables carry no new names", {
+  fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths)
+  expect_identical(names(fp$meta), c("opyrs_col", "origin_year", "origin_source", "study_start", "study_end",
+                                     "first_operation", "close_date", "close_source", "n_obs",
+                                     "n_opyrs_missing", "n_opyrs_negative"))
+  expect_identical(names(fp$tables), "panels")
+})
+
+test_that("a non-numeric echo_count_col or per-patient echo interval stops before any panel is built", {
+  d <- dta
+  d$cnt <- "a"
+  d$iv_echo <- d$iv_dead * 0.5
+  expect_error(hv_followup_panels(d, origin_year = 1990, panels = all_deaths, echo_time_col = "iv_echo",
+                                  echo_count_col = "cnt"),
+               "Interval column\\(s\\) must be numeric years: cnt")
+  d$iv_echo <- "x"
+  expect_error(hv_followup_panels(d, origin_year = 1990, panels = all_deaths, echo_time_col = "iv_echo"),
+               "Interval column\\(s\\) must be numeric years: iv_echo")
+})

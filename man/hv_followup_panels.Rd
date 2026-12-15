@@ -78,14 +78,14 @@ An object of class \code{c("hv_followup_panels", "hv_data")}:
 \code{n_excluded}.}
 \item{\verb{$meta}}{Named list: \code{opyrs_col}, \code{origin_year}, \code{origin_source}, \code{study_start},
 \code{study_end}, \code{first_operation}, \code{close_date}, \code{close_source},
-\code{n_obs}, \code{n_opyrs_missing} and \code{n_opyrs_negative}; with the echo table,
+\code{n_obs}, \code{n_opyrs_missing} and \code{n_opyrs_negative}; only with the echo table,
 also \code{echo_by}, \code{n_echo_after_event}, \code{n_echo_after_death},
 \code{n_echo_unmatched} and \code{n_echo_negative}.}
 \item{\verb{$tables}}{\code{panels}, a named list of \code{\link[=hv_followup]{hv_followup()}} objects;
 \code{echo}, one row per patient with an echo (\code{id}, \code{opyrs}, \code{last_echo},
 \code{n_echo}, \code{outcome}); and \code{echo_points}, every echo kept (\code{opyrs},
-\code{echo_time}, \code{outcome}). Both are \code{NULL} without echo input, or with
-\code{echo} and no \code{id_col}.}
+\code{echo_time}, \code{outcome}). \code{echo} and \code{echo_points} are present only with
+the echo table, not with no echo input, or with \code{echo} and no \code{id_col}.}
 }
 }
 \description{
