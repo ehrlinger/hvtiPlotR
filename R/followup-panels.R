@@ -364,8 +364,12 @@ hv_followup_panels <- function(data,
       echo_reach <- if (!long_echo) {
         opyrs + data[[echo_time_col]]
       } else if (!is.null(id_col)) {
+        # The table and potential place an echo by `data`'s interval, the panel ticks by `echo`'s own when
+        # it carries one: the close date must not precede either.
         m <- match(echo[[id_col]], data[[id_col]], incomparables = NA)
-        data[[opyrs_col]][m] + echo[[echo_time_col]]
+        r <- data[[opyrs_col]][m] + echo[[echo_time_col]]
+        if (eo %in% names(echo)) r <- c(r, echo[[eo]] + echo[[echo_time_col]])
+        r
       } else {
         echo[[eo]] + echo[[echo_time_col]]
       }

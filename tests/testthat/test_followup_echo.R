@@ -519,6 +519,14 @@ test_that("an echo of a patient with no operation interval does not move the est
   expect_lt(fp$meta$close_date, as.Date("2010-01-01"))
 })
 
+test_that("the estimated close date does not precede a tick drawn from the echo's own interval", {
+  e <- data.frame(id = 1:2, iv_opyrs = c(0, 3), iv_echo = c(3, 4))
+  fp <- suppressWarnings(hv_followup_panels(reach_data, origin_year = 2000, panels = reach_panel,
+                                            echo = e, echo_time_col = "iv_echo", id_col = "id"))
+  # patient 2's tick sits at 3 + 4 = 7 years, where data's interval alone would say 1 + 4 = 5
+  expect_gte(fp$meta$close_date, as.Date("2000-01-01") + ceiling(7 * 365.2425))
+})
+
 # Review of #285, finding 2: after-death echoes are counted without echo_by.
 death_data <- data.frame(id = 1:2, iv_opyrs = c(0, 1), dead = c(0, 1), iv_dead = c(5, 4))
 
