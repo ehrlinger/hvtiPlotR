@@ -33,8 +33,11 @@
 #' whatever `study_start` is. It ends at the latest operation in the data.
 #'
 #' **The close date** is `close_date` when given. When `NULL` it is estimated
-#' as the latest operation plus follow-up in the data: the date follow-up is
-#' known to reach, which is not necessarily the date it was closed.
+#' as the latest operation plus follow-up in the data, rounded up to a whole day so
+#' it is never before any follow-up: the date follow-up is known to reach, which
+#' is not necessarily the date it was closed. With echo input, the latest echo
+#' (its patient's operation plus the echo interval) counts as follow-up too,
+#' except an echo strictly after the patient's `echo_by` event.
 #' `meta$close_source` says which, so a report can too.
 #'
 #' Every check runs before any panel is built. Every column named anywhere is
@@ -44,6 +47,17 @@
 #' operation years outside 1900 to next year are the wrong-origin mistake,
 #' which otherwise slides every point along the x-axis without any other
 #' symptom, and stop.
+#'
+#' **Echoes after the event.** With `echo_by`, an echo strictly after the
+#' patient's event is left out of the echo triangle and counts, the panels' echo
+#' ticks and the estimated close date alike: one set of eligible echoes drives
+#' all of them. It is counted in `meta$n_echo_after_event`.
+#'
+#' **Echoes after death.** An echo after the patient's death cannot be valid, so
+#' it is kept, warned about once and counted in `meta$n_echo_after_death`, on
+#' both echo routes, with or without `echo_by`. Without `echo_by`, a patient's
+#' death time is that of the earliest panel whose `status` flags a death; with
+#' it, the `death` and `death_time` of the `echo_by` entry.
 #'
 #' **An operation before the origin**, a negative `opyrs_col`, is drawn where
 #' it falls, to the left of where the diagonal starts, with a warning, and
@@ -80,6 +94,21 @@
 #' @param opdate_col Name of the operation date column, a `Date` or a
 #'   date-time. Optional when `origin_year` is given, where it checks it;
 #'   required when `origin_year` is `NULL`, where it supplies it.
+#' @param id_col Name of the patient identifier, the same column in `data` and
+#'   in `echo`; it must hold one row per patient in `data`. Needed with `echo`
+#'   for the echo follow-up: it matches each echo to its patient. With `echo`,
+#'   the operation interval is read from `data` by `id_col` when `echo` does
+#'   not carry it. Without `id_col`, `echo` draws its ticks as before and
+#'   nothing else.
+#' @param echo_by `NULL`, or the name of one `events` entry. Each patient's
+#'   outcome under that entry (no event, the event's label, or death, by the
+#'   entry's own rules) colors the echo figures, and an echo strictly after the
+#'   patient's event is dropped: it measures the new valve. An echo on the
+#'   event day is kept. `meta$n_echo_after_event` counts those dropped.
+#' @param echo_count_col For one echo per patient: the column of `data` holding
+#'   each patient's echo count, for the echo count figure. Ignored, with a
+#'   warning, when `echo` is given, because the count is derived. A non-missing
+#'   value must be a finite, nonnegative whole number, or it stops.
 #'
 #' @return An object of class `c("hv_followup_panels", "hv_data")`:
 #' \describe{
@@ -88,8 +117,22 @@
 #'     `n_excluded`.}
 #'   \item{`$meta`}{Named list: `opyrs_col`, `origin_year`, `origin_source`, `study_start`,
 #'     `study_end`, `first_operation`, `close_date`, `close_source`,
-#'     `n_obs`, `n_opyrs_missing` and `n_opyrs_negative`.}
-#'   \item{`$tables`}{`panels`, a named list of [hv_followup()] objects.}
+#'     `n_obs`, `n_opyrs_missing`, `n_opyrs_negative` and `n_potential_over` (patient-panels
+#'     recording follow-up past the close date); only with the echo table,
+#'     also `echo_by`, `n_echo_after_event`, `n_echo_after_death`,
+#'     `n_echo_unmatched`, `n_echo_opyrs_missing` (echoes of patients with no
+#'     `opyrs_col`) and `n_echo_negative`.}
+#'   \item{`$tables`}{`panels`, a named list of [hv_followup()] objects;
+#'     `potential`, one row per censored patient per panel and for echo (`panel`, `opyrs`,
+#'     `recorded`, `potential`, `percent`): alive for a death panel, alive with no event for
+#'     an event panel and, for echo, alive with no event under `echo_by` and alive without it.
+#'     `percent` is `100 * recorded / potential`;
+#'     patients with no potential follow-up (operated on or after the close date) are left out;
+#'     `echo`, one row per patient with an echo (`id`, `opyrs`, `last_echo`,
+#'     `n_echo`, `outcome`; a patient whose `echo_by` outcome is NA, because the event entry's columns
+#'     are incomplete, stays with outcome NA); and `echo_points`, every echo kept (`opyrs`,
+#'     `echo_time`, `outcome`). `echo` and `echo_points` are present only with
+#'     the echo table, not with no echo input, or with `echo` and no `id_col`.}
 #' }
 #'
 #' @seealso [plot.hv_followup_panels()], [hv_followup()]
@@ -127,7 +170,10 @@ hv_followup_panels <- function(data,
                                echo        = NULL,
                                echo_time_col  = NULL,
                                echo_opyrs_col = NULL,
-                               opdate_col     = NULL) {
+                               opdate_col     = NULL,
+                               id_col         = NULL,
+                               echo_by        = NULL,
+                               echo_count_col = NULL) {
   .check_df(data)
   is_name <- function(x) is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
   if (!is_name(opyrs_col)) stop("`opyrs_col` must name one column.", call. = FALSE)
@@ -188,20 +234,84 @@ hv_followup_panels <- function(data,
     }
   }
 
+  has_echo <- !is.null(echo_time_col)
+  long_echo <- has_echo && !is.null(echo)
+  if (!is.null(id_col) && !is_name(id_col)) stop("`id_col` must name one column.", call. = FALSE)
+  if (!is.null(echo_count_col) && !is_name(echo_count_col)) {
+    stop("`echo_count_col` must name one column.", call. = FALSE)
+  }
+  if (!is.null(echo_by)) {
+    if (!has_echo) {
+      stop("`echo_by` needs echo input: set `echo_time_col`, and `echo` for one row per echo.", call. = FALSE)
+    }
+    if (!is_name(echo_by) || !echo_by %in% names(events)) {
+      stop("`echo_by` must name one `events` entry: ", paste(names(events), collapse = ", "), ".", call. = FALSE)
+    }
+    if (long_echo && is.null(id_col)) {
+      stop("`echo_by` with `echo` needs `id_col`, the patient identifier in both, to match each echo to its ",
+           "patient's event.", call. = FALSE)
+    }
+  }
+  if (long_echo && !is.null(echo_count_col)) {
+    warning("`echo_count_col` is ignored with `echo`: the count is derived from the echoes.", call. = FALSE)
+    echo_count_col <- NULL
+  }
+  echo_table_wanted <- has_echo && (!long_echo || !is.null(id_col))
+  if (echo_table_wanted) {
+    taken <- intersect(c(names(panels), names(events)), c("echo", "echo_count", "echo_count_by"))
+    if (length(taken)) {
+      stop(paste(taken, collapse = ", "), " is a name the echo figures use; rename the panel or event.", call. = FALSE)
+    }
+  }
+
   # Every column named anywhere, checked at once, so three misspellings are
   # reported in one error rather than three.
   status_cols <- unique(c(vapply(panels, `[[`, "", "status"),
                           unlist(lapply(events, `[`, c("event", "death")), use.names = FALSE)))
   time_cols <- unique(c(vapply(panels, `[[`, "", "time"),
                         unlist(lapply(events, `[`, c("time", "death_time")), use.names = FALSE)))
-  unknown <- setdiff(c(opyrs_col, opdate_col, status_cols, time_cols), names(data))
+  echo_data_col <- if (has_echo && !long_echo) echo_time_col
+  unknown <- setdiff(c(opyrs_col, opdate_col, id_col, echo_count_col, echo_data_col, status_cols, time_cols),
+                     names(data))
   if (length(unknown)) {
     stop("Column(s) not in the data: ", paste(unknown, collapse = ", "), ".", call. = FALSE)
   }
-  not_numeric <- Filter(function(v) !is.numeric(data[[v]]), c(opyrs_col, time_cols))
+  if (long_echo && !is.null(id_col) && !id_col %in% names(echo)) {
+    stop("`id_col` (", id_col, ") is not a column of `echo`.", call. = FALSE)
+  }
+  # The per-patient echo interval is read from `data`, so it is an interval column too.
+  not_numeric <- Filter(function(v) v %in% names(data) && !is.numeric(data[[v]]),
+                        c(opyrs_col, time_cols, echo_data_col, echo_count_col))
   if (length(not_numeric)) {
     stop("Interval column(s) must be numeric years: ", paste(not_numeric, collapse = ", "), ".",
          call. = FALSE)
+  }
+  if (!is.null(echo_count_col)) {
+    n <- data[[echo_count_col]]
+    n <- n[!is.na(n)]
+    if (any(!is.finite(n) | n < 0 | n != round(n))) {
+      stop("`echo_count_col` (", echo_count_col, ") must hold finite, nonnegative whole numbers; ",
+           "a count like 1.9 or -2 is not an echo count.", call. = FALSE)
+    }
+  }
+  if (long_echo) {
+    if (!echo_time_col %in% names(echo) || !is.numeric(echo[[echo_time_col]])) {
+      stop("`echo_time_col` (", echo_time_col, ") must be a numeric column of `echo`.", call. = FALSE)
+    }
+    # One row per patient, or an echo's patient is ambiguous and match() quietly takes the first.
+    if (echo_table_wanted && anyDuplicated(data[[id_col]][!is.na(data[[id_col]])])) {
+      stop("`", id_col, "` must hold one row per patient in `data`: it has duplicated values, so an echo cannot ",
+           "be matched to one patient.", call. = FALSE)
+    }
+    # The panels place each echo by the operation interval, which `echo` may not carry.
+    eo <- if (is.null(echo_opyrs_col)) opyrs_col else echo_opyrs_col
+    if (!is.null(echo_opyrs_col) && !echo_opyrs_col %in% names(echo)) {
+      stop("`echo_opyrs_col` (", echo_opyrs_col, ") is not a column of `echo`.", call. = FALSE)
+    }
+    if (is.null(id_col) && !eo %in% names(echo)) {
+      stop("`echo` has no operation interval column `", eo, "`: add it, or give `id_col` to read it from `data`.",
+           call. = FALSE)
+    }
   }
   not_binary <- Filter(function(v) {
     x <- data[[v]]
@@ -258,9 +368,52 @@ hv_followup_panels <- function(data,
   year_days <- 365.2425
   study_start <- as.Date(paste0(origin_year, "-01-01"))
   study_end <- study_start + round(max(opyrs, na.rm = TRUE) * year_days)
+  # Under echo_by one eligible set of echoes drives the close estimate, the panel ticks and the echo
+  # table: an echo strictly after the patient's event measures the new valve and is left out of all
+  # three. The echo table still gets every echo and counts the ones it drops.
+  outcome_by <- NULL
+  echo_f <- echo
+  data_f <- data
+  echo_col_panels <- echo_time_col
+  if (has_echo && !is.null(echo_by)) {
+    e <- events[[echo_by]]
+    label <- if (!is.null(e$label)) e$label else if (length(e$event) == 1L) echo_by else e$event
+    outcome_by <- .followup_outcome(data, e, label)
+    outcome_by$death_time <- ifelse(as.logical(data[[e$death]]), as.numeric(data[[e$death_time]]), NA_real_)
+    if (long_echo) {
+      m <- match(echo[[id_col]], data[[id_col]], incomparables = NA)
+      after <- !is.na(echo[[echo_time_col]]) & !is.na(outcome_by$event_time[m]) &
+        echo[[echo_time_col]] > outcome_by$event_time[m]
+      echo_f <- echo[!is.na(m) & !is.na(data[[opyrs_col]][m]) & !after, , drop = FALSE]
+    } else {
+      after <- !is.na(data[[echo_time_col]]) & !is.na(outcome_by$event_time) &
+        data[[echo_time_col]] > outcome_by$event_time
+      # A separate column read only by the echo ticks: echo_time_col may also be a panel's time column,
+      # which the panels must keep whole.
+      echo_col_panels <- ".followup_echo_drawn"
+      data_f[[echo_col_panels]] <- as.numeric(data[[echo_time_col]])
+      data_f[[echo_col_panels]][after] <- NA_real_
+    }
+  }
   if (is.null(close_date)) {
     reach <- max(vapply(time_cols, function(v) max(opyrs + data[[v]], na.rm = TRUE), numeric(1L)))
-    close <- max(study_end, study_start + round(reach * year_days))
+    # Echoes extend the reach: an echo is follow-up too. Only those with a place on the x-axis count.
+    if (has_echo) {
+      echo_reach <- if (!long_echo) {
+        opyrs + data_f[[echo_col_panels]]
+      } else if (!is.null(id_col)) {
+        # The table and potential place an echo by `data`'s interval, the panel ticks by `echo`'s own when
+        # it carries one: the close date must not precede either.
+        m <- match(echo_f[[id_col]], data[[id_col]], incomparables = NA)
+        r <- data[[opyrs_col]][m] + echo_f[[echo_time_col]]
+        if (eo %in% names(echo_f)) r <- c(r, echo_f[[eo]] + echo_f[[echo_time_col]])
+        r
+      } else {
+        echo_f[[eo]] + echo_f[[echo_time_col]]
+      }
+      if (any(!is.na(echo_reach))) reach <- max(reach, echo_reach, na.rm = TRUE)
+    }
+    close <- max(study_end, study_start + ceiling(reach * year_days))
     close_source <- "estimated: the latest operation plus follow-up in the data"
   } else {
     close <- tryCatch(as.Date(close_date), error = function(e) as.Date(NA))
@@ -273,10 +426,20 @@ hv_followup_panels <- function(data,
     close_source <- "set in close_date"
   }
 
-  common <- list(data = data, iv_opyrs_col = opyrs_col, origin_year = origin_year,
+  # An echo frame without the operation interval takes each patient's from `data`. Echoes that match
+  # no patient, or a patient with no interval, have no place on the panels and are left out of them;
+  # the echo table still sees every echo and is where they are counted.
+  echo_panels <- echo_f
+  if (long_echo && !is.null(id_col) && !eo %in% names(echo_f)) {
+    m <- match(echo_f[[id_col]], data[[id_col]], incomparables = NA)
+    echo_panels[[opyrs_col]] <- data[[opyrs_col]][m]
+    echo_panels <- echo_panels[!is.na(echo_panels[[opyrs_col]]), , drop = FALSE]
+  }
+
+  common <- list(data = data_f, iv_opyrs_col = opyrs_col, origin_year = origin_year,
                  study_start = study_start, study_end = study_end,
                  close_date = close, tolower_names = FALSE,
-                 echo = echo, echo_time_col = echo_time_col, echo_opyrs_col = echo_opyrs_col)
+                 echo = echo_panels, echo_time_col = echo_col_panels, echo_opyrs_col = echo_opyrs_col)
   built <- list()
   rows <- list()
   for (nm in names(panels)) {
@@ -297,12 +460,39 @@ hv_followup_panels <- function(data,
     rows[[nm]] <- data.frame(panel = nm, type = "event", title = paste(label, collapse = ", "),
                              n_drawn = gf$meta$n_event_patients, n_excluded = gf$meta$n_event_excluded)
   }
+  echo_out <- NULL
+  if (echo_table_wanted) {
+    # Without echo_by a patient's death time is the earliest panel that flags a death: panels are death panels.
+    panel_death <- lapply(panels, function(p) {
+      ifelse(as.logical(data[[p$status]]) %in% TRUE, as.numeric(data[[p$time]]), NA_real_)
+    })
+    outcome <- data.frame(outcome = rep("All", nrow(data)), event_time = NA_real_,
+                          death_time = do.call(pmin, c(unname(panel_death), na.rm = TRUE)))
+    if (!is.null(outcome_by)) outcome <- outcome_by
+    echo_out <- .followup_echo_table(data, id_col, opyrs_col, echo, echo_time_col, echo_count_col, outcome)
+    if (echo_out$n_unmatched + echo_out$n_opyrs_missing > 0L) {
+      warning(echo_out$n_unmatched, " echo(es) match no patient in `data` and ", echo_out$n_opyrs_missing,
+              " belong to patients with no `", opyrs_col, "`; they are left out of the echo table and echo figures ",
+              "and counted in meta.",
+              if (echo_out$n_unmatched > 0L) {
+                " The id columns may differ in type or format (e.g. numeric vs character)."
+              }, call. = FALSE)
+    }
+  }
+  # Without echo_by, echo potential counts the living: no panel's status flags a death, and at least
+  # one panel's status is known. A cause-specific panel alone would count other-cause deaths as alive.
+  dead <- Reduce(`|`, lapply(panels, function(p) as.logical(data[[p$status]]) %in% TRUE))
+  known <- Reduce(`|`, lapply(panels, function(p) !is.na(data[[p$status]])))
+  echo_alive <- if (!is.null(echo_out)) (!dead & known)[echo_out$rows]
+  potential <- .followup_potential(data, opyrs_col, study_start, close, panels, events, echo_out$table, echo_alive)
+  if (potential$n_over > 0L) {
+    warning(potential$n_over, " patient-panel(s) record follow-up past the close date (over 100% of potential); ",
+            "they are drawn where they fall and counted in meta$n_potential_over.", call. = FALSE)
+  }
   summary <- do.call(rbind, unname(rows))
   rownames(summary) <- NULL
 
-  new_hv_data(
-    data = summary,
-    meta = list(
+  meta <- list(
       opyrs_col       = opyrs_col,
       origin_year     = origin_year,
       origin_source   = origin_source,
@@ -313,11 +503,18 @@ hv_followup_panels <- function(data,
       close_source    = close_source,
       n_obs           = nrow(data),
       n_opyrs_missing = sum(is.na(opyrs)),
-      n_opyrs_negative = n_negative
-    ),
-    tables   = list(panels = built),
-    subclass = "hv_followup_panels"
+      n_opyrs_negative = n_negative,
+      n_potential_over = potential$n_over
   )
+  tables <- list(panels = built, potential = potential$table)
+  if (!is.null(echo_out)) {
+    meta <- c(meta, list(echo_by = echo_by, n_echo_after_event = echo_out$n_after_event,
+                         n_echo_after_death = echo_out$n_after_death, n_echo_unmatched = echo_out$n_unmatched,
+                         n_echo_opyrs_missing = echo_out$n_opyrs_missing,
+                         n_echo_negative = echo_out$n_negative))
+    tables <- c(tables, list(echo = echo_out$table, echo_points = echo_out$points))
+  }
+  new_hv_data(data = summary, meta = meta, tables = tables, subclass = "hv_followup_panels")
 }
 
 
@@ -389,10 +586,30 @@ print.hv_followup_panels <- function(x, ...) {
 #' @param x An `hv_followup_panels` object.
 #' @param alpha Point transparency. Default `0.5`, which keeps a dense cohort
 #'   readable as a distribution.
-#' @param ... Passed to [plot.hv_followup()], for example `diagonal_color`.
+#' @param potential `TRUE` adds one percentage-of-potential-follow-up figure
+#'   per panel, and one for echo, named `potential_<panel>` and
+#'   `potential_echo` (alive with no event under `echo_by`, alive without it); y is shown from 0 to
+#'   100, or to the largest value when one is over 100, which is kept
+#'   in the data. Default `FALSE`.
+#' @param echo_count Whether to draw the echo count figure. `NULL` (default)
+#'   draws it when a count exists; `TRUE` requires one and stops without it;
+#'   `FALSE` skips it.
+#' @param ... Passed to [plot.hv_followup()], for example `diagonal_color`. The echo
+#'   figure's diagonal reads `diagonal_color`, `diagonal_linetype` and
+#'   `diagonal_linewidth` too.
 #'
-#' @return A named list of bare `ggplot` objects, one per panel, in the order
-#'   of `x$data`.
+#' @details The echo figures (`echo`, `echo_count`, `echo_count_by`) come only when the
+#' echo table is built: not for a long `echo` without `id_col`. `echo_count_by`
+#' needs `echo_by`. A panel with no censored patients with potential
+#' follow-up gets no `potential_<panel>` figure.
+#'
+#' @return A named list of bare `ggplot` objects: one per panel, in the order
+#'   of `x$data`; then, with echo input, `echo`, `echo_count` and
+#'   `echo_count_by`; then, with `potential = TRUE`, `potential_<panel>` and
+#'   `potential_echo`. With `echo_by`, the echo triangle maps color to
+#'   `outcome`: `"No event"`, the event's label or labels, and `"Death"`. It
+#'   maps shape to `outcome` too when there are at most six outcomes, the
+#'   size of ggplot2's default shape palette, and color alone when there are more.
 #'
 #' @seealso [hv_followup_panels()], [plot.hv_followup()]
 #'
@@ -405,10 +622,66 @@ print.hv_followup_panels <- function(x, ...) {
 #'   ggplot2::scale_color_manual(values = c(Alive = "#377EB8", Dead = "#E41A1C")) +
 #'   ggplot2::labs(x = "Year of operation", y = "Follow-up (years)")
 #' @export
-plot.hv_followup_panels <- function(x, alpha = 0.5, ...) {
+plot.hv_followup_panels <- function(x, alpha = 0.5, potential = FALSE, echo_count = NULL, ...) {
   .check_alpha(alpha)
   types <- stats::setNames(x$data$type, x$data$panel)
-  lapply(stats::setNames(names(types), names(types)), function(nm) {
+  out <- lapply(stats::setNames(names(types), names(types)), function(nm) {
     plot(x$tables$panels[[nm]], type = types[[nm]], alpha = alpha, ...)
   })
+  no_count <- paste0("The echo count figure needs `echo` with one row per echo, or `echo_count_col` naming ",
+                     "each patient's count.")
+  et <- x$tables$echo
+  by <- !is.null(x$meta$echo_by)
+  if (!is.null(et)) {
+    et$operation_year <- x$meta$origin_year + et$opyrs
+    diag <- x$tables$panels[[1L]]$tables$diagonal
+    dots <- list(...)
+    dg <- function(arg, default) if (is.null(dots[[arg]])) default else dots[[arg]]
+    # ggplot2's default shape palette has six shapes: past that a point would have none, and ggsave drops it.
+    n_levels <- length(unique(et$outcome[!is.na(et$outcome)]))
+    pt_aes <- if (!by) {
+      ggplot2::aes()
+    } else if (n_levels <= 6L) {
+      ggplot2::aes(color = .data[["outcome"]], shape = .data[["outcome"]])
+    } else {
+      ggplot2::aes(color = .data[["outcome"]])
+    }
+    out$echo <- ggplot2::ggplot(et, ggplot2::aes(.data[["operation_year"]], .data[["last_echo"]])) +
+      ggplot2::geom_point(pt_aes, alpha = alpha) +
+      ggplot2::geom_line(data = diag, ggplot2::aes(.data[["operation_year"]], .data[["follow_up"]]),
+                         inherit.aes = FALSE, linetype = dg("diagonal_linetype", "dashed"),
+                         color = dg("diagonal_color", "orange"), linewidth = dg("diagonal_linewidth", 0.6))
+    has_count <- any(!is.na(et$n_echo))
+    if (isTRUE(echo_count) && !has_count) stop(no_count, call. = FALSE)
+    if (!isFALSE(echo_count) && has_count) {
+      cnt <- et[!is.na(et$n_echo), , drop = FALSE]
+      out$echo_count <- ggplot2::ggplot(cnt, ggplot2::aes(.data[["operation_year"]], .data[["n_echo"]])) +
+        ggplot2::geom_point(alpha = alpha)
+      if (by) {
+        out$echo_count_by <- ggplot2::ggplot(cnt, ggplot2::aes(.data[["operation_year"]], .data[["n_echo"]])) +
+          ggplot2::geom_point(ggplot2::aes(color = .data[["outcome"]]), alpha = alpha) +
+          ggplot2::facet_wrap(~outcome)
+      }
+    }
+  } else if (isTRUE(echo_count)) {
+    stop(no_count, call. = FALSE)
+  }
+  if (isTRUE(potential)) {
+    clash <- grep("^potential_", names(types), value = TRUE)
+    if (length(clash)) {
+      stop("Panel name(s) ", paste(clash, collapse = ", "), " collide with the potential figures' names; ",
+           "rename the panel.", call. = FALSE)
+    }
+    pt <- x$tables$potential
+    pt$operation_year <- x$meta$origin_year + pt$opyrs
+    for (nm in unique(pt$panel)) {
+      one <- pt[pt$panel == nm, , drop = FALSE]
+      out[[paste0("potential_", nm)]] <-
+        ggplot2::ggplot(one,
+                        ggplot2::aes(.data[["operation_year"]], .data[["percent"]])) +
+        ggplot2::geom_point(alpha = alpha) +
+        ggplot2::coord_cartesian(ylim = c(0, max(100, one$percent, na.rm = TRUE)))
+    }
+  }
+  out
 }

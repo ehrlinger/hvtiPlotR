@@ -32,7 +32,7 @@ test_that("the window starts on 1 January of the origin and ends at the last ope
 test_that("a NULL close date is estimated and says so; a given one is used", {
   fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths)
   reach <- max(dta$iv_opyrs + dta$iv_dead, na.rm = TRUE)
-  expect_identical(fp$meta$close_date, max(fp$meta$study_end, as.Date("1990-01-01") + round(reach * 365.2425)))
+  expect_identical(fp$meta$close_date, max(fp$meta$study_end, as.Date("1990-01-01") + ceiling(reach * 365.2425)))
   expect_match(fp$meta$close_source, "estimated")
   fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, close_date = "2023-01-01")
   expect_identical(fp$meta$close_date, as.Date("2023-01-01"))
@@ -167,7 +167,7 @@ test_that("echo reaches every panel, from a patient column or an echo frame", {
   d$iv_echo <- d$iv_dead / 2
   fp <- hv_followup_panels(d, origin_year = 1990, panels = all_deaths, events = ev,
                            echo_time_col = "iv_echo")
-  for (p in plot(fp)) expect_identical(layer_row_counts(p)[[length(p$layers)]], nrow(d))
+  for (p in plot(fp)[fp$data$panel]) expect_identical(layer_row_counts(p)[[length(p$layers)]], nrow(d))
   echo <- data.frame(iv_opyrs = d$iv_opyrs[1:5], iv_echo = 1)
   fp <- hv_followup_panels(d, origin_year = 1990, panels = all_deaths, events = ev,
                            echo = echo, echo_time_col = "iv_echo")

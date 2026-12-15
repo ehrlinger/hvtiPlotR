@@ -14,7 +14,10 @@ hv_followup_panels(
   echo = NULL,
   echo_time_col = NULL,
   echo_opyrs_col = NULL,
-  opdate_col = NULL
+  opdate_col = NULL,
+  id_col = NULL,
+  echo_by = NULL,
+  echo_count_col = NULL
 )
 }
 \arguments{
@@ -51,6 +54,24 @@ to draw every echo. See the echo-layer section of \code{\link[=hv_followup]{hv_f
 \item{opdate_col}{Name of the operation date column, a \code{Date} or a
 date-time. Optional when \code{origin_year} is given, where it checks it;
 required when \code{origin_year} is \code{NULL}, where it supplies it.}
+
+\item{id_col}{Name of the patient identifier, the same column in \code{data} and
+in \code{echo}; it must hold one row per patient in \code{data}. Needed with \code{echo}
+for the echo follow-up: it matches each echo to its patient. With \code{echo},
+the operation interval is read from \code{data} by \code{id_col} when \code{echo} does
+not carry it. Without \code{id_col}, \code{echo} draws its ticks as before and
+nothing else.}
+
+\item{echo_by}{\code{NULL}, or the name of one \code{events} entry. Each patient's
+outcome under that entry (no event, the event's label, or death, by the
+entry's own rules) colors the echo figures, and an echo strictly after the
+patient's event is dropped: it measures the new valve. An echo on the
+event day is kept. \code{meta$n_echo_after_event} counts those dropped.}
+
+\item{echo_count_col}{For one echo per patient: the column of \code{data} holding
+each patient's echo count, for the echo count figure. Ignored, with a
+warning, when \code{echo} is given, because the count is derived. A non-missing
+value must be a finite, nonnegative whole number, or it stops.}
 }
 \value{
 An object of class \code{c("hv_followup_panels", "hv_data")}:
@@ -60,8 +81,22 @@ An object of class \code{c("hv_followup_panels", "hv_data")}:
 \code{n_excluded}.}
 \item{\verb{$meta}}{Named list: \code{opyrs_col}, \code{origin_year}, \code{origin_source}, \code{study_start},
 \code{study_end}, \code{first_operation}, \code{close_date}, \code{close_source},
-\code{n_obs}, \code{n_opyrs_missing} and \code{n_opyrs_negative}.}
-\item{\verb{$tables}}{\code{panels}, a named list of \code{\link[=hv_followup]{hv_followup()}} objects.}
+\code{n_obs}, \code{n_opyrs_missing}, \code{n_opyrs_negative} and \code{n_potential_over} (patient-panels
+recording follow-up past the close date); only with the echo table,
+also \code{echo_by}, \code{n_echo_after_event}, \code{n_echo_after_death},
+\code{n_echo_unmatched}, \code{n_echo_opyrs_missing} (echoes of patients with no
+\code{opyrs_col}) and \code{n_echo_negative}.}
+\item{\verb{$tables}}{\code{panels}, a named list of \code{\link[=hv_followup]{hv_followup()}} objects;
+\code{potential}, one row per censored patient per panel and for echo (\code{panel}, \code{opyrs},
+\code{recorded}, \code{potential}, \code{percent}): alive for a death panel, alive with no event for
+an event panel and, for echo, alive with no event under \code{echo_by} and alive without it.
+\code{percent} is \code{100 * recorded / potential};
+patients with no potential follow-up (operated on or after the close date) are left out;
+\code{echo}, one row per patient with an echo (\code{id}, \code{opyrs}, \code{last_echo},
+\code{n_echo}, \code{outcome}; a patient whose \code{echo_by} outcome is NA, because the event entry's columns
+are incomplete, stays with outcome NA); and \code{echo_points}, every echo kept (\code{opyrs},
+\code{echo_time}, \code{outcome}). \code{echo} and \code{echo_points} are present only with
+the echo table, not with no echo input, or with \code{echo} and no \code{id_col}.}
 }
 }
 \description{
@@ -86,8 +121,11 @@ says which it was.
 whatever \code{study_start} is. It ends at the latest operation in the data.
 
 \strong{The close date} is \code{close_date} when given. When \code{NULL} it is estimated
-as the latest operation plus follow-up in the data: the date follow-up is
-known to reach, which is not necessarily the date it was closed.
+as the latest operation plus follow-up in the data, rounded up to a whole day so
+it is never before any follow-up: the date follow-up is known to reach, which
+is not necessarily the date it was closed. With echo input, the latest echo
+(its patient's operation plus the echo interval) counts as follow-up too,
+except an echo strictly after the patient's \code{echo_by} event.
 \code{meta$close_source} says which, so a report can too.
 
 Every check runs before any panel is built. Every column named anywhere is
@@ -97,6 +135,17 @@ also its figure's name, so a name used twice, within \code{panels} or across
 operation years outside 1900 to next year are the wrong-origin mistake,
 which otherwise slides every point along the x-axis without any other
 symptom, and stop.
+
+\strong{Echoes after the event.} With \code{echo_by}, an echo strictly after the
+patient's event is left out of the echo triangle and counts, the panels' echo
+ticks and the estimated close date alike: one set of eligible echoes drives
+all of them. It is counted in \code{meta$n_echo_after_event}.
+
+\strong{Echoes after death.} An echo after the patient's death cannot be valid, so
+it is kept, warned about once and counted in \code{meta$n_echo_after_death}, on
+both echo routes, with or without \code{echo_by}. Without \code{echo_by}, a patient's
+death time is that of the earliest panel whose \code{status} flags a death; with
+it, the \code{death} and \code{death_time} of the \code{echo_by} entry.
 
 \strong{An operation before the origin}, a negative \code{opyrs_col}, is drawn where
 it falls, to the left of where the diagonal starts, with a warning, and
