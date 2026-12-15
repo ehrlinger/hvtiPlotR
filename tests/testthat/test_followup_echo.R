@@ -221,7 +221,8 @@ test_that("follow-up to the estimated close is not read as over 100 by day round
 })
 
 test_that("a patient operated on the close date has no potential and is left out", {
-  d <- data.frame(iv_opyrs = c(0, ten_years), dead = c(0, 0), iv_dead = c(5, 0))
+  # 3653 days is 2000-01-01 to 2010-01-01: the second patient is operated on the close date, deliberately.
+  d <- data.frame(iv_opyrs = c(0, 3653 / 365.2425), dead = c(0, 0), iv_dead = c(5, 0))
   pt <- hvtiPlotR:::.followup_potential(d, "iv_opyrs", as.Date("2000-01-01"), as.Date("2010-01-01"),
                                         panels = list(all = list(status = "dead", time = "iv_dead")),
                                         events = list(), echo_table = NULL)
@@ -229,7 +230,7 @@ test_that("a patient operated on the close date has no potential and is left out
   expect_identical(pt$n_over, 0L)
 })
 
-test_that("the one-day cap: two days over is kept and counted, under half a day is capped", {
+test_that("a set close date is honest: 2 days over and 0.4 day over are both kept and counted", {
   one_row <- function(extra_days) {
     d <- data.frame(iv_opyrs = 0, dead = 0, iv_dead = ten_years + extra_days / 365.2425)
     hvtiPlotR:::.followup_potential(d, "iv_opyrs", as.Date("2000-01-01"), as.Date("2010-01-01"),
@@ -239,9 +240,9 @@ test_that("the one-day cap: two days over is kept and counted, under half a day 
   over <- one_row(2)
   expect_gt(over$table$percent, 100)
   expect_identical(over$n_over, 1L)
-  capped <- one_row(0.4)
-  expect_identical(capped$table$percent, 100)
-  expect_identical(capped$n_over, 0L)
+  slight <- one_row(0.4)
+  expect_gt(slight$table$percent, 100)
+  expect_identical(slight$n_over, 1L)
 })
 
 test_that("the echo figures carry data and are named after the panels", {

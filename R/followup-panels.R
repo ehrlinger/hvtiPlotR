@@ -33,8 +33,9 @@
 #' whatever `study_start` is. It ends at the latest operation in the data.
 #'
 #' **The close date** is `close_date` when given. When `NULL` it is estimated
-#' as the latest operation plus follow-up in the data: the date follow-up is
-#' known to reach, which is not necessarily the date it was closed.
+#' as the latest operation plus follow-up in the data, rounded up to a whole day so
+#' it is never before any follow-up: the date follow-up is known to reach, which
+#' is not necessarily the date it was closed.
 #' `meta$close_source` says which, so a report can too.
 #'
 #' Every check runs before any panel is built. Every column named anywhere is
@@ -107,10 +108,8 @@
 #'   \item{`$tables`}{`panels`, a named list of [hv_followup()] objects;
 #'     `potential`, one row per censored patient per panel and for echo (`panel`, `opyrs`,
 #'     `recorded`, `potential`, `percent`): alive for a death panel, alive with no event for
-#'     an event panel and, under `echo_by`, for echo. `percent` is capped at 100 when recorded
-#'     follow-up is within a day of `potential`: the cap absorbs the whole-day rounding of an
-#'     estimated close date, so `percent` can differ slightly from `100 * recorded / potential`
-#'     there;
+#'     an event panel and, under `echo_by`, for echo. `percent` is `100 * recorded / potential`;
+#'     patients with no potential follow-up (operated on or after the close date) are left out;
 #'     `echo`, one row per patient with an echo (`id`, `opyrs`, `last_echo`,
 #'     `n_echo`, `outcome`); and `echo_points`, every echo kept (`opyrs`,
 #'     `echo_time`, `outcome`). `echo` and `echo_points` are present only with
@@ -324,7 +323,7 @@ hv_followup_panels <- function(data,
   study_end <- study_start + round(max(opyrs, na.rm = TRUE) * year_days)
   if (is.null(close_date)) {
     reach <- max(vapply(time_cols, function(v) max(opyrs + data[[v]], na.rm = TRUE), numeric(1L)))
-    close <- max(study_end, study_start + round(reach * year_days))
+    close <- max(study_end, study_start + ceiling(reach * year_days))
     close_source <- "estimated: the latest operation plus follow-up in the data"
   } else {
     close <- tryCatch(as.Date(close_date), error = function(e) as.Date(NA))

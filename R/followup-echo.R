@@ -92,9 +92,8 @@
 # death at year 2 of a possible 15 as 13% follow-up. The operation date is
 # study_start plus opyrs years of 365.2425 days, the arithmetic hv_followup()
 # draws its diagonal with. A value over 100 is follow-up recorded past the
-# close date; it is kept and counted. The close date is a whole day, so a patient
-# followed to the estimated close reads up to half a day over (100.003%); within
-# one day of the close the value is capped at 100, past it the excess is real.
+# close date; it is kept and counted. An estimated close date is rounded up
+# (hv_followup_panels()), so it is never before any follow-up.
 .followup_potential <- function(data, opyrs_col, study_start, close, panels, events, echo_table) {
   year_days <- 365.2425
   one <- function(panel, opyrs, recorded) {
@@ -107,8 +106,6 @@
     pot <- pot[keep]
     rec <- recorded[keep]
     pct <- 100 * rec / pot
-    within_day <- rec <= pot + 1 / year_days
-    pct[within_day] <- pmin(pct[within_day], 100)
     data.frame(panel = panel, opyrs = opyrs[keep], recorded = rec, potential = pot, percent = pct)
   }
   opyrs <- data[[opyrs_col]]
@@ -136,5 +133,6 @@
     data.frame(panel = character(), opyrs = numeric(), recorded = numeric(), potential = numeric(),
                percent = numeric())
   }
-  list(table = table, n_over = as.integer(sum(table$percent > 100)))
+  # The 1e-9 tolerance is for floating point only: a patient at exactly the reach can land a hair over 100.
+  list(table = table, n_over = as.integer(sum(table$percent > 100 * (1 + 1e-9))))
 }

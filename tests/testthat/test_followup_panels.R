@@ -32,7 +32,7 @@ test_that("the window starts on 1 January of the origin and ends at the last ope
 test_that("a NULL close date is estimated and says so; a given one is used", {
   fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths)
   reach <- max(dta$iv_opyrs + dta$iv_dead, na.rm = TRUE)
-  expect_identical(fp$meta$close_date, max(fp$meta$study_end, as.Date("1990-01-01") + round(reach * 365.2425)))
+  expect_identical(fp$meta$close_date, max(fp$meta$study_end, as.Date("1990-01-01") + ceiling(reach * 365.2425)))
   expect_match(fp$meta$close_source, "estimated")
   fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, close_date = "2023-01-01")
   expect_identical(fp$meta$close_date, as.Date("2023-01-01"))

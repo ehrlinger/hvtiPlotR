@@ -85,10 +85,8 @@ also \code{echo_by}, \code{n_echo_after_event}, \code{n_echo_after_death},
 \item{\verb{$tables}}{\code{panels}, a named list of \code{\link[=hv_followup]{hv_followup()}} objects;
 \code{potential}, one row per censored patient per panel and for echo (\code{panel}, \code{opyrs},
 \code{recorded}, \code{potential}, \code{percent}): alive for a death panel, alive with no event for
-an event panel and, under \code{echo_by}, for echo. \code{percent} is capped at 100 when recorded
-follow-up is within a day of \code{potential}: the cap absorbs the whole-day rounding of an
-estimated close date, so \code{percent} can differ slightly from \code{100 * recorded / potential}
-there;
+an event panel and, under \code{echo_by}, for echo. \code{percent} is \code{100 * recorded / potential};
+patients with no potential follow-up (operated on or after the close date) are left out;
 \code{echo}, one row per patient with an echo (\code{id}, \code{opyrs}, \code{last_echo},
 \code{n_echo}, \code{outcome}); and \code{echo_points}, every echo kept (\code{opyrs},
 \code{echo_time}, \code{outcome}). \code{echo} and \code{echo_points} are present only with
@@ -117,8 +115,9 @@ says which it was.
 whatever \code{study_start} is. It ends at the latest operation in the data.
 
 \strong{The close date} is \code{close_date} when given. When \code{NULL} it is estimated
-as the latest operation plus follow-up in the data: the date follow-up is
-known to reach, which is not necessarily the date it was closed.
+as the latest operation plus follow-up in the data, rounded up to a whole day so
+it is never before any follow-up: the date follow-up is known to reach, which
+is not necessarily the date it was closed.
 \code{meta$close_source} says which, so a report can too.
 
 Every check runs before any panel is built. Every column named anywhere is
