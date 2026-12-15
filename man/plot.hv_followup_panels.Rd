@@ -30,8 +30,10 @@ figure's diagonal reads \code{diagonal_color}, \code{diagonal_linetype} and
 A named list of bare \code{ggplot} objects: one per panel, in the order
 of \code{x$data}; then, with echo input, \code{echo}, \code{echo_count} and
 \code{echo_count_by}; then, with \code{potential = TRUE}, \verb{potential_<panel>} and
-\code{potential_echo}. With \code{echo_by}, the echo figures map color to
-\code{outcome}: \code{"No event"}, the event's label or labels, and \code{"Death"}.
+\code{potential_echo}. With \code{echo_by}, the echo triangle maps color to
+\code{outcome}: \code{"No event"}, the event's label or labels, and \code{"Death"}. It
+maps shape to \code{outcome} too when there are at most six outcomes, the
+size of ggplot2's default shape palette, and color alone when there are more.
 }
 \description{
 Draws one bare goodness-of-follow-up figure per panel, through

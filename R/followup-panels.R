@@ -573,8 +573,10 @@ print.hv_followup_panels <- function(x, ...) {
 #' @return A named list of bare `ggplot` objects: one per panel, in the order
 #'   of `x$data`; then, with echo input, `echo`, `echo_count` and
 #'   `echo_count_by`; then, with `potential = TRUE`, `potential_<panel>` and
-#'   `potential_echo`. With `echo_by`, the echo figures map color to
-#'   `outcome`: `"No event"`, the event's label or labels, and `"Death"`.
+#'   `potential_echo`. With `echo_by`, the echo triangle maps color to
+#'   `outcome`: `"No event"`, the event's label or labels, and `"Death"`. It
+#'   maps shape to `outcome` too when there are at most six outcomes, the
+#'   size of ggplot2's default shape palette, and color alone when there are more.
 #'
 #' @seealso [hv_followup_panels()], [plot.hv_followup()]
 #'
@@ -602,7 +604,15 @@ plot.hv_followup_panels <- function(x, alpha = 0.5, potential = FALSE, echo_coun
     diag <- x$tables$panels[[1L]]$tables$diagonal
     dots <- list(...)
     dg <- function(arg, default) if (is.null(dots[[arg]])) default else dots[[arg]]
-    pt_aes <- if (by) ggplot2::aes(color = .data[["outcome"]], shape = .data[["outcome"]]) else ggplot2::aes()
+    # ggplot2's default shape palette has six shapes: past that a point would have none, and ggsave drops it.
+    n_levels <- length(unique(et$outcome[!is.na(et$outcome)]))
+    pt_aes <- if (!by) {
+      ggplot2::aes()
+    } else if (n_levels <= 6L) {
+      ggplot2::aes(color = .data[["outcome"]], shape = .data[["outcome"]])
+    } else {
+      ggplot2::aes(color = .data[["outcome"]])
+    }
     out$echo <- ggplot2::ggplot(et, ggplot2::aes(.data[["operation_year"]], .data[["last_echo"]])) +
       ggplot2::geom_point(pt_aes, alpha = alpha) +
       ggplot2::geom_line(data = diag, ggplot2::aes(.data[["operation_year"]], .data[["follow_up"]]),

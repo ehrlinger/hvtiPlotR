@@ -266,7 +266,7 @@ test_that("without echo_by the echo figures are one color and there is no by-out
 })
 
 test_that("the count figure needs a count, and says how to give one", {
-  dta$last <- ifelse(dta$id <= 40, 1, NA)
+  dta$last <- ifelse(dta$id <= 40, pmin(1, dta$iv_dead), NA)
   fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, echo_time_col = "last", id_col = "id")
   expect_false("echo_count" %in% names(plot(fp)))
   expect_error(plot(fp, echo_count = TRUE), "needs `echo` with one row per echo, or `echo_count_col`")
@@ -556,4 +556,39 @@ test_that("the death time is the earliest panel that flags the death", {
   fp <- suppressWarnings(hv_followup_panels(d, origin_year = 2000, panels = panels,
                                             echo = e, echo_time_col = "iv_echo", id_col = "id"))
   expect_identical(fp$meta$n_echo_after_death, 1L)
+})
+
+# Review of #285, finding 3: ggplot2's default shape palette has six shapes.
+shape_data <- function(n_events) {
+  n <- n_events + 2L
+  d <- data.frame(id = seq_len(n), iv_opyrs = 0, dead = c(rep(0, n - 1L), 1), iv_dead = c(rep(9, n - 1L), 2))
+  for (i in seq_len(n_events)) d[[paste0("e", i)]] <- as.integer(seq_len(n) == i)
+  d$iv_e <- 1
+  list(data = d, echo = data.frame(id = d$id, iv_echo = 0.5),
+       ev = list(ev = list(event = paste0("e", seq_len(n_events)), time = rep("iv_e", n_events),
+                           death = "dead", death_time = "iv_dead", label = paste0("Event ", seq_len(n_events)))))
+}
+
+test_that("seven outcome levels map color only, so no point has an NA shape and building does not warn", {
+  s <- shape_data(5L)
+  fp <- hv_followup_panels(s$data, origin_year = 2000, panels = reach_panel, events = s$ev,
+                           echo = s$echo, echo_time_col = "iv_echo", id_col = "id", echo_by = "ev")
+  expect_identical(length(unique(fp$tables$echo$outcome)), 7L)
+  p <- plot(fp)$echo
+  expect_null(p$layers[[1]]$mapping$shape)
+  expect_identical(rlang::as_label(p$layers[[1]]$mapping$colour), "outcome")
+  expect_no_warning(b <- ggplot2::ggplot_build(p))
+  expect_false("shape" %in% names(b$data[[1]]) && anyNA(b$data[[1]]$shape))
+  expect_plot_has_data(p)
+})
+
+test_that("six or fewer outcome levels still map shape", {
+  s <- shape_data(4L)
+  fp <- hv_followup_panels(s$data, origin_year = 2000, panels = reach_panel, events = s$ev,
+                           echo = s$echo, echo_time_col = "iv_echo", id_col = "id", echo_by = "ev")
+  expect_identical(length(unique(fp$tables$echo$outcome)), 6L)
+  p <- plot(fp)$echo
+  expect_identical(rlang::as_label(p$layers[[1]]$mapping$shape), "outcome")
+  expect_no_warning(b <- ggplot2::ggplot_build(p))
+  expect_false(anyNA(b$data[[1]]$shape))
 })
