@@ -426,7 +426,7 @@ test_that("the echo triangle's diagonal takes the diagonal_* arguments, with hv_
   expect_identical(line$linewidth, 1)
 })
 
-test_that("with echo_by the triangle maps colour and shape to outcome", {
+test_that("with echo_by the triangle maps color and shape to outcome", {
   fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, events = ev,
                            echo = long_echo, echo_time_col = "iv_echo", id_col = "id", echo_by = "ev")
   m <- plot(fp)$echo$layers[[1]]$mapping
