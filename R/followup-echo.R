@@ -45,7 +45,7 @@
   n_after_event <- n_after_death <- n_unmatched <- 0L
   if (is.null(echo)) {
     has <- !is.na(data[[echo_time_col]]) & !is.na(data[[opyrs_col]])
-    n_echo <- if (is.null(echo_count_col)) NA_integer_ else as.integer(data[[echo_count_col]][has])
+    n_echo <- if (is.null(echo_count_col)) rep(NA_integer_, sum(has)) else as.integer(data[[echo_count_col]][has])
     table <- data.frame(opyrs = data[[opyrs_col]][has], last_echo = as.numeric(data[[echo_time_col]][has]),
                         n_echo = n_echo, outcome = outcome$outcome[has])
     if (!is.null(id_col)) table <- cbind(id = data[[id_col]][has], table)
@@ -56,6 +56,10 @@
     n_unmatched <- sum(is.na(row))
     t <- as.numeric(echo[[echo_time_col]])[!is.na(row)]
     row <- row[!is.na(row)]
+    # A patient with no operation interval has no place on the x-axis, as on the panels.
+    keep <- !is.na(data[[opyrs_col]][row])
+    t <- t[keep]
+    row <- row[keep]
     after <- !is.na(outcome$event_time[row]) & t > outcome$event_time[row]
     n_after_event <- sum(after)
     t <- t[!after]

@@ -40,7 +40,9 @@ oc <- function() {
 }
 
 test_that("echoes after the event are dropped and counted; the event day is kept", {
-  et <- suppressWarnings(.followup_echo_table(outcome_data, "id", "iv_opyrs", echo_long, "iv_echo", NULL, oc()))
+  et <- suppressWarnings(
+    hvtiPlotR:::.followup_echo_table(outcome_data, "id", "iv_opyrs", echo_long, "iv_echo", NULL, oc())
+  )
   expect_identical(et$n_after_event, 1L)
   expect_identical(et$table$id, c(1L, 2L, 3L))
   expect_identical(et$table$last_echo, c(7, 2, 3.5))
@@ -50,7 +52,8 @@ test_that("echoes after the event are dropped and counted; the event day is kept
 })
 
 test_that("an echo after death is kept, counted and warned; an unmatched echo is dropped and counted", {
-  expect_warning(et <- .followup_echo_table(outcome_data, "id", "iv_opyrs", echo_long, "iv_echo", NULL, oc()),
+  expect_warning(et <- hvtiPlotR:::.followup_echo_table(outcome_data, "id", "iv_opyrs", echo_long, "iv_echo",
+                                                        NULL, oc()),
                  "1 echo\\(es\\) fall after the patient's death")
   expect_identical(et$n_after_death, 1L)
   expect_identical(et$n_unmatched, 1L)
@@ -58,7 +61,7 @@ test_that("an echo after death is kept, counted and warned; an unmatched echo is
 
 test_that("a negative echo interval is drawn, warned and counted", {
   e <- data.frame(id = 1, iv_echo = -0.1)
-  expect_warning(et <- .followup_echo_table(outcome_data, "id", "iv_opyrs", e, "iv_echo", NULL, NULL),
+  expect_warning(et <- hvtiPlotR:::.followup_echo_table(outcome_data, "id", "iv_opyrs", e, "iv_echo", NULL, NULL),
                  "negative")
   expect_identical(et$n_negative, 1L)
   expect_identical(et$table$outcome, "All")
@@ -67,8 +70,38 @@ test_that("a negative echo interval is drawn, warned and counted", {
 test_that("the long and per-patient routes agree on the last echo and the count", {
   long <- data.frame(id = c(1, 1, 4), iv_echo = c(1, 6, 2))
   wide <- transform(outcome_data, last = c(6, NA, NA, 2, NA), n = c(2L, 0L, 0L, 1L, 0L))
-  a <- .followup_echo_table(outcome_data, "id", "iv_opyrs", long, "iv_echo", NULL, NULL)$table
-  b <- .followup_echo_table(wide, "id", "iv_opyrs", NULL, "last", "n", NULL)$table
+  a <- hvtiPlotR:::.followup_echo_table(outcome_data, "id", "iv_opyrs", long, "iv_echo", NULL, NULL)$table
+  b <- hvtiPlotR:::.followup_echo_table(wide, "id", "iv_opyrs", NULL, "last", "n", NULL)$table
   expect_identical(a$last_echo, b$last_echo)
   expect_identical(a$n_echo, b$n_echo)
+})
+
+test_that("the per-patient route with no echo and no count returns an empty table", {
+  d <- transform(outcome_data, last = NA_real_)
+  et <- hvtiPlotR:::.followup_echo_table(d, "id", "iv_opyrs", NULL, "last", NULL, NULL)
+  expect_identical(nrow(et$table), 0L)
+  expect_identical(names(et$table), c("id", "opyrs", "last_echo", "n_echo", "outcome"))
+  expect_identical(et$n_negative, 0L)
+})
+
+test_that("the per-patient route with no id_col returns a table without id", {
+  d <- transform(outcome_data, last = c(6, NA, NA, 2, NA))
+  et <- hvtiPlotR:::.followup_echo_table(d, NULL, "iv_opyrs", NULL, "last", NULL, NULL)
+  expect_identical(names(et$table), c("opyrs", "last_echo", "n_echo", "outcome"))
+})
+
+test_that("a long echo for a patient with a missing operation interval is dropped", {
+  d <- outcome_data
+  d$iv_opyrs[1] <- NA
+  e <- data.frame(id = c(1, 4), iv_echo = c(1, 2))
+  et <- hvtiPlotR:::.followup_echo_table(d, "id", "iv_opyrs", e, "iv_echo", NULL, NULL)
+  expect_identical(et$table$id, 4L)
+  expect_identical(nrow(et$points), 1L)
+})
+
+test_that("a patient whose every echo follows the event is absent and counted", {
+  e <- data.frame(id = c(2, 2), iv_echo = c(3, 4))
+  et <- hvtiPlotR:::.followup_echo_table(outcome_data, "id", "iv_opyrs", e, "iv_echo", NULL, oc())
+  expect_identical(nrow(et$table), 0L)
+  expect_identical(et$n_after_event, 2L)
 })
