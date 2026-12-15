@@ -28,3 +28,47 @@ test_that("a tie between competing events goes to the first listed", {
   e <- list(event = c("b", "a"), time = c("t", "t"), death = "dead", death_time = "iv_dead")
   expect_identical(.followup_outcome(d, e, c("B", "A"))$outcome, "B")
 })
+
+# Long echoes for outcome_data: patient 2's event is at 2, so its echo at 3 is
+# dropped and the one at 2 (the event day) kept; patient 3 died at 3 and has an
+# echo at 3.5; patient 9 is not in the data.
+echo_long <- data.frame(id = c(1, 1, 1, 2, 2, 3, 9), iv_echo = c(0.5, 1, 7, 2, 3, 3.5, 1))
+oc <- function() {
+  o <- hvtiPlotR:::.followup_outcome(outcome_data, reop_entry, "Reoperation")
+  o$death_time <- ifelse(outcome_data$dead == 1, outcome_data$iv_dead, NA)
+  o
+}
+
+test_that("echoes after the event are dropped and counted; the event day is kept", {
+  et <- suppressWarnings(.followup_echo_table(outcome_data, "id", "iv_opyrs", echo_long, "iv_echo", NULL, oc()))
+  expect_identical(et$n_after_event, 1L)
+  expect_identical(et$table$id, c(1L, 2L, 3L))
+  expect_identical(et$table$last_echo, c(7, 2, 3.5))
+  expect_identical(et$table$n_echo, c(3L, 1L, 1L))
+  expect_identical(et$table$outcome, c("No event", "Reoperation", "Death"))
+  expect_identical(nrow(et$points), 5L)
+})
+
+test_that("an echo after death is kept, counted and warned; an unmatched echo is dropped and counted", {
+  expect_warning(et <- .followup_echo_table(outcome_data, "id", "iv_opyrs", echo_long, "iv_echo", NULL, oc()),
+                 "1 echo\\(es\\) fall after the patient's death")
+  expect_identical(et$n_after_death, 1L)
+  expect_identical(et$n_unmatched, 1L)
+})
+
+test_that("a negative echo interval is drawn, warned and counted", {
+  e <- data.frame(id = 1, iv_echo = -0.1)
+  expect_warning(et <- .followup_echo_table(outcome_data, "id", "iv_opyrs", e, "iv_echo", NULL, NULL),
+                 "negative")
+  expect_identical(et$n_negative, 1L)
+  expect_identical(et$table$outcome, "All")
+})
+
+test_that("the long and per-patient routes agree on the last echo and the count", {
+  long <- data.frame(id = c(1, 1, 4), iv_echo = c(1, 6, 2))
+  wide <- transform(outcome_data, last = c(6, NA, NA, 2, NA), n = c(2L, 0L, 0L, 1L, 0L))
+  a <- .followup_echo_table(outcome_data, "id", "iv_opyrs", long, "iv_echo", NULL, NULL)$table
+  b <- .followup_echo_table(wide, "id", "iv_opyrs", NULL, "last", "n", NULL)$table
+  expect_identical(a$last_echo, b$last_echo)
+  expect_identical(a$n_echo, b$n_echo)
+})

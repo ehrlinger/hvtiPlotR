@@ -29,3 +29,55 @@
   }
   data.frame(outcome = outcome, event_time = event_time)
 }
+
+# One row per patient with an echo, and every echo kept. The long route
+# (`echo` a data frame) matches echoes to patients by `id_col`, drops an echo
+# strictly after the patient's `echo_by` event (it measures the new valve; an
+# echo on the event day is the last look at the old one), and derives the last
+# echo and the count. The per-patient route reads both from `data`. An echo
+# after death cannot exist in valid data, so it is kept and warned about rather
+# than hidden; a negative interval is drawn where it falls, as an operation
+# before the origin is.
+.followup_echo_table <- function(data, id_col, opyrs_col, echo, echo_time_col, echo_count_col, outcome) {
+  if (is.null(outcome)) {
+    outcome <- data.frame(outcome = rep("All", nrow(data)), event_time = NA_real_, death_time = NA_real_)
+  }
+  n_after_event <- n_after_death <- n_unmatched <- 0L
+  if (is.null(echo)) {
+    has <- !is.na(data[[echo_time_col]]) & !is.na(data[[opyrs_col]])
+    n_echo <- if (is.null(echo_count_col)) NA_integer_ else as.integer(data[[echo_count_col]][has])
+    table <- data.frame(opyrs = data[[opyrs_col]][has], last_echo = as.numeric(data[[echo_time_col]][has]),
+                        n_echo = n_echo, outcome = outcome$outcome[has])
+    if (!is.null(id_col)) table <- cbind(id = data[[id_col]][has], table)
+    points <- data.frame(opyrs = table$opyrs, echo_time = table$last_echo, outcome = table$outcome)
+  } else {
+    echo <- echo[!is.na(echo[[echo_time_col]]), , drop = FALSE]
+    row <- match(echo[[id_col]], data[[id_col]])
+    n_unmatched <- sum(is.na(row))
+    t <- as.numeric(echo[[echo_time_col]])[!is.na(row)]
+    row <- row[!is.na(row)]
+    after <- !is.na(outcome$event_time[row]) & t > outcome$event_time[row]
+    n_after_event <- sum(after)
+    t <- t[!after]
+    row <- row[!after]
+    n_after_death <- sum(!is.na(outcome$death_time[row]) & t > outcome$death_time[row])
+    points <- data.frame(opyrs = data[[opyrs_col]][row], echo_time = t, outcome = outcome$outcome[row])
+    ids <- sort(unique(row))
+    table <- data.frame(id = data[[id_col]][ids], opyrs = data[[opyrs_col]][ids],
+                        last_echo = vapply(ids, function(r) max(t[row == r]), numeric(1L)),
+                        n_echo = vapply(ids, function(r) sum(row == r), integer(1L)),
+                        outcome = outcome$outcome[ids])
+  }
+  n_negative <- sum(points$echo_time < 0)
+  if (n_after_death > 0L) {
+    warning(n_after_death, " echo(es) fall after the patient's death; they are drawn, and counted in ",
+            "meta$n_echo_after_death. Check the echo and death intervals.", call. = FALSE)
+  }
+  if (n_negative > 0L) {
+    warning(n_negative, " echo(es) have a negative interval, before the operation; they are drawn where they fall ",
+            "and counted in meta$n_echo_negative.", call. = FALSE)
+  }
+  list(table = table, points = points, n_after_event = as.integer(n_after_event),
+       n_after_death = as.integer(n_after_death), n_unmatched = as.integer(n_unmatched),
+       n_negative = as.integer(n_negative))
+}
