@@ -36,7 +36,8 @@
 #' as the latest operation plus follow-up in the data, rounded up to a whole day so
 #' it is never before any follow-up: the date follow-up is known to reach, which
 #' is not necessarily the date it was closed. With echo input, the latest echo
-#' (its patient's operation plus the echo interval) counts as follow-up too.
+#' (its patient's operation plus the echo interval) counts as follow-up too,
+#' except an echo strictly after the patient's `echo_by` event.
 #' `meta$close_source` says which, so a report can too.
 #'
 #' Every check runs before any panel is built. Every column named anywhere is
@@ -47,9 +48,10 @@
 #' which otherwise slides every point along the x-axis without any other
 #' symptom, and stop.
 #'
-#' **Echoes after the event.** With `echo_by`, the echo triangle and counts drop
-#' an echo strictly after the patient's event, but the panels' echo ticks still
-#' show every echo, including those after the event.
+#' **Echoes after the event.** With `echo_by`, an echo strictly after the
+#' patient's event is left out of the echo triangle and counts, the panels' echo
+#' ticks and the estimated close date alike: one set of eligible echoes drives
+#' all of them. It is counted in `meta$n_echo_after_event`.
 #'
 #' **Echoes after death.** An echo after the patient's death cannot be valid, so
 #' it is kept, warned about once and counted in `meta$n_echo_after_death`, on
@@ -366,21 +368,43 @@ hv_followup_panels <- function(data,
   year_days <- 365.2425
   study_start <- as.Date(paste0(origin_year, "-01-01"))
   study_end <- study_start + round(max(opyrs, na.rm = TRUE) * year_days)
+  # Under echo_by one eligible set of echoes drives the close estimate, the panel ticks and the echo
+  # table: an echo strictly after the patient's event measures the new valve and is left out of all
+  # three. The echo table still gets every echo and counts the ones it drops.
+  outcome_by <- NULL
+  echo_f <- echo
+  data_f <- data
+  if (has_echo && !is.null(echo_by)) {
+    e <- events[[echo_by]]
+    label <- if (!is.null(e$label)) e$label else if (length(e$event) == 1L) echo_by else e$event
+    outcome_by <- .followup_outcome(data, e, label)
+    outcome_by$death_time <- ifelse(as.logical(data[[e$death]]), as.numeric(data[[e$death_time]]), NA_real_)
+    if (long_echo) {
+      m <- match(echo[[id_col]], data[[id_col]], incomparables = NA)
+      after <- !is.na(echo[[echo_time_col]]) & !is.na(outcome_by$event_time[m]) &
+        echo[[echo_time_col]] > outcome_by$event_time[m]
+      echo_f <- echo[!is.na(m) & !is.na(data[[opyrs_col]][m]) & !after, , drop = FALSE]
+    } else {
+      after <- !is.na(data[[echo_time_col]]) & !is.na(outcome_by$event_time) &
+        data[[echo_time_col]] > outcome_by$event_time
+      data_f[[echo_time_col]][after] <- NA
+    }
+  }
   if (is.null(close_date)) {
     reach <- max(vapply(time_cols, function(v) max(opyrs + data[[v]], na.rm = TRUE), numeric(1L)))
     # Echoes extend the reach: an echo is follow-up too. Only those with a place on the x-axis count.
     if (has_echo) {
       echo_reach <- if (!long_echo) {
-        opyrs + data[[echo_time_col]]
+        opyrs + data_f[[echo_time_col]]
       } else if (!is.null(id_col)) {
         # The table and potential place an echo by `data`'s interval, the panel ticks by `echo`'s own when
         # it carries one: the close date must not precede either.
-        m <- match(echo[[id_col]], data[[id_col]], incomparables = NA)
-        r <- data[[opyrs_col]][m] + echo[[echo_time_col]]
-        if (eo %in% names(echo)) r <- c(r, echo[[eo]] + echo[[echo_time_col]])
+        m <- match(echo_f[[id_col]], data[[id_col]], incomparables = NA)
+        r <- data[[opyrs_col]][m] + echo_f[[echo_time_col]]
+        if (eo %in% names(echo_f)) r <- c(r, echo_f[[eo]] + echo_f[[echo_time_col]])
         r
       } else {
-        echo[[eo]] + echo[[echo_time_col]]
+        echo_f[[eo]] + echo_f[[echo_time_col]]
       }
       if (any(!is.na(echo_reach))) reach <- max(reach, echo_reach, na.rm = TRUE)
     }
@@ -400,14 +424,14 @@ hv_followup_panels <- function(data,
   # An echo frame without the operation interval takes each patient's from `data`. Echoes that match
   # no patient, or a patient with no interval, have no place on the panels and are left out of them;
   # the echo table still sees every echo and is where they are counted.
-  echo_panels <- echo
-  if (long_echo && !is.null(id_col) && !eo %in% names(echo)) {
-    m <- match(echo[[id_col]], data[[id_col]], incomparables = NA)
+  echo_panels <- echo_f
+  if (long_echo && !is.null(id_col) && !eo %in% names(echo_f)) {
+    m <- match(echo_f[[id_col]], data[[id_col]], incomparables = NA)
     echo_panels[[opyrs_col]] <- data[[opyrs_col]][m]
     echo_panels <- echo_panels[!is.na(echo_panels[[opyrs_col]]), , drop = FALSE]
   }
 
-  common <- list(data = data, iv_opyrs_col = opyrs_col, origin_year = origin_year,
+  common <- list(data = data_f, iv_opyrs_col = opyrs_col, origin_year = origin_year,
                  study_start = study_start, study_end = study_end,
                  close_date = close, tolower_names = FALSE,
                  echo = echo_panels, echo_time_col = echo_time_col, echo_opyrs_col = echo_opyrs_col)
@@ -439,12 +463,7 @@ hv_followup_panels <- function(data,
     })
     outcome <- data.frame(outcome = rep("All", nrow(data)), event_time = NA_real_,
                           death_time = do.call(pmin, c(unname(panel_death), na.rm = TRUE)))
-    if (!is.null(echo_by)) {
-      e <- events[[echo_by]]
-      label <- if (!is.null(e$label)) e$label else if (length(e$event) == 1L) echo_by else e$event
-      outcome <- .followup_outcome(data, e, label)
-      outcome$death_time <- ifelse(as.logical(data[[e$death]]), as.numeric(data[[e$death_time]]), NA_real_)
-    }
+    if (!is.null(outcome_by)) outcome <- outcome_by
     echo_out <- .followup_echo_table(data, id_col, opyrs_col, echo, echo_time_col, echo_count_col, outcome)
     if (echo_out$n_unmatched + echo_out$n_opyrs_missing > 0L) {
       warning(echo_out$n_unmatched, " echo(es) match no patient in `data` and ", echo_out$n_opyrs_missing,

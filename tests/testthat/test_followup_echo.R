@@ -609,3 +609,37 @@ test_that("a per-patient echo count that is not a finite, nonnegative whole numb
                            id_col = "id", echo_count_col = "cnt")
   expect_identical(fp$tables$echo$n_echo, c(1L, 0L, NA))
 })
+
+# Re-review P2: under echo_by one eligible set of echoes drives the close estimate, the ticks and the table.
+reach_data <- data.frame(id = 1:2, iv_opyrs = c(0, 1), dead = c(0, 0), iv_dead = c(2, 5),
+                         reop = c(1, 0), iv_reop = c(2, 5))
+reach_ev <- list(ev = list(event = "reop", time = "iv_reop", death = "dead", death_time = "iv_dead",
+                           label = "Reoperation"))
+reach_echo <- data.frame(id = c(1, 2), iv_echo = c(20, 4))
+reach_fp <- function(by) {
+  hv_followup_panels(reach_data, origin_year = 1990, panels = list(all = list(status = "dead", time = "iv_dead")),
+                     events = reach_ev, echo = reach_echo, echo_time_col = "iv_echo", id_col = "id",
+                     echo_by = by)
+}
+
+test_that("an echo after the echo_by event does not move the estimated close date", {
+  fp <- reach_fp("ev")
+  # Latest eligible follow-up is patient 2's: operation 1 plus 5 years, not patient 1's 0 plus 20.
+  expect_lt(as.numeric(fp$meta$close_date - as.Date("1990-01-01")) / 365.2425, 7)
+  pct <- fp$tables$potential
+  # Patient 2: 5 recorded years of 5 possible, and a last echo at year 4 of 5.
+  expect_equal(pct$percent[pct$panel == "all" & pct$opyrs == 1], 100, tolerance = 0.01)
+  expect_equal(pct$percent[pct$panel == "echo"], 80, tolerance = 0.01)
+  expect_identical(fp$meta$n_echo_after_event, 1L)
+})
+
+test_that("an echo after the echo_by event is absent from the panel ticks", {
+  fp <- reach_fp("ev")
+  expect_identical(fp$tables$panels$all$meta$n_echo, 1L)
+})
+
+test_that("without echo_by, the late echo still reaches the close date and the ticks", {
+  fp <- reach_fp(NULL)
+  expect_gt(as.numeric(fp$meta$close_date - as.Date("1990-01-01")) / 365.2425, 19.9)
+  expect_identical(fp$tables$panels$all$meta$n_echo, 2L)
+})

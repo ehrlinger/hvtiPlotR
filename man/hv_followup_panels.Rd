@@ -124,7 +124,8 @@ whatever \code{study_start} is. It ends at the latest operation in the data.
 as the latest operation plus follow-up in the data, rounded up to a whole day so
 it is never before any follow-up: the date follow-up is known to reach, which
 is not necessarily the date it was closed. With echo input, the latest echo
-(its patient's operation plus the echo interval) counts as follow-up too.
+(its patient's operation plus the echo interval) counts as follow-up too,
+except an echo strictly after the patient's \code{echo_by} event.
 \code{meta$close_source} says which, so a report can too.
 
 Every check runs before any panel is built. Every column named anywhere is
@@ -135,9 +136,10 @@ operation years outside 1900 to next year are the wrong-origin mistake,
 which otherwise slides every point along the x-axis without any other
 symptom, and stop.
 
-\strong{Echoes after the event.} With \code{echo_by}, the echo triangle and counts drop
-an echo strictly after the patient's event, but the panels' echo ticks still
-show every echo, including those after the event.
+\strong{Echoes after the event.} With \code{echo_by}, an echo strictly after the
+patient's event is left out of the echo triangle and counts, the panels' echo
+ticks and the estimated close date alike: one set of eligible echoes drives
+all of them. It is counted in \code{meta$n_echo_after_event}.
 
 \strong{Echoes after death.} An echo after the patient's death cannot be valid, so
 it is kept, warned about once and counted in \code{meta$n_echo_after_death}, on
