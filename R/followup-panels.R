@@ -107,7 +107,10 @@
 #'   \item{`$tables`}{`panels`, a named list of [hv_followup()] objects;
 #'     `potential`, one row per censored patient per panel and for echo (`panel`, `opyrs`,
 #'     `recorded`, `potential`, `percent`): alive for a death panel, alive with no event for
-#'     an event panel and, under `echo_by`, for echo;
+#'     an event panel and, under `echo_by`, for echo. `percent` is capped at 100 when recorded
+#'     follow-up is within a day of `potential`: the cap absorbs the whole-day rounding of an
+#'     estimated close date, so `percent` can differ slightly from `100 * recorded / potential`
+#'     there;
 #'     `echo`, one row per patient with an echo (`id`, `opyrs`, `last_echo`,
 #'     `n_echo`, `outcome`); and `echo_points`, every echo kept (`opyrs`,
 #'     `echo_time`, `outcome`). `echo` and `echo_points` are present only with

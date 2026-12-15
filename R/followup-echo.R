@@ -99,8 +99,12 @@
   year_days <- 365.2425
   one <- function(panel, opyrs, recorded) {
     keep <- !is.na(opyrs) & !is.na(recorded)
+    pot <- as.numeric(close - (study_start + opyrs * year_days)) / year_days
+    # A patient operated on the close date, or half a day past a rounded
+    # study_end, has no potential follow-up to measure: the ratio is NaN or Inf.
+    keep <- keep & !is.na(pot) & pot > 0
     if (!any(keep)) return(NULL)
-    pot <- as.numeric(close - (study_start + opyrs[keep] * year_days)) / year_days
+    pot <- pot[keep]
     rec <- recorded[keep]
     pct <- 100 * rec / pot
     within_day <- rec <= pot + 1 / year_days
