@@ -528,7 +528,7 @@ print.hv_followup_panels <- function(x, ...) {
 #' @param potential `TRUE` adds one percentage-of-potential-follow-up figure
 #'   per panel, and one for echo, named `potential_<panel>` and
 #'   `potential_echo` (alive with no event under `echo_by`, alive without it); y is shown from 0 to
-#'   100, and a value over 100 is kept
+#'   100, or to the largest value when one is over 100, which is kept
 #'   in the data. Default `FALSE`.
 #' @param echo_count Whether to draw the echo count figure. `NULL` (default)
 #'   draws it when a count exists; `TRUE` requires one and stops without it;
@@ -604,11 +604,12 @@ plot.hv_followup_panels <- function(x, alpha = 0.5, potential = FALSE, echo_coun
     pt <- x$tables$potential
     pt$operation_year <- x$meta$origin_year + pt$opyrs
     for (nm in unique(pt$panel)) {
+      one <- pt[pt$panel == nm, , drop = FALSE]
       out[[paste0("potential_", nm)]] <-
-        ggplot2::ggplot(pt[pt$panel == nm, , drop = FALSE],
+        ggplot2::ggplot(one,
                         ggplot2::aes(.data[["operation_year"]], .data[["percent"]])) +
         ggplot2::geom_point(alpha = alpha) +
-        ggplot2::coord_cartesian(ylim = c(0, 100))
+        ggplot2::coord_cartesian(ylim = c(0, max(100, one$percent, na.rm = TRUE)))
     }
   }
   out

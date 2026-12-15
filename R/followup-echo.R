@@ -19,7 +19,9 @@
   outcome <- rep(NA_character_, nrow(data))
   event_time <- rep(NA_real_, nrow(data))
   if (any(ok)) {
-    fr <- gf_build_event_frame(data[ok, , drop = FALSE], iv_col = entry$time[1L], follow_cols = entry$time,
+    # iv_col is a placeholder: only `state` and `follow_up` are read from the frame.
+    fr <- gf_build_event_frame(data[ok, , drop = FALSE], iv_col = entry$time[1L],
+                               follow_cols = entry$time,
                                event_cols = entry$event, death_col = entry$death,
                                death_time_col = entry$death_time, levels = c("No event", label, "Death"),
                                origin_year = 0, segment_drop = 0)
@@ -49,6 +51,7 @@
     last <- as.numeric(data[[echo_time_col]])
     n_all <- if (is.null(echo_count_col)) rep(NA_integer_, nrow(data)) else as.integer(data[[echo_count_col]])
     # As on the long route, a last echo strictly after the event is dropped and counted.
+    n_opyrs_missing <- sum(!is.na(data[[echo_time_col]]) & is.na(data[[opyrs_col]]))
     after <- has & !is.na(outcome$event_time) & last > outcome$event_time
     n_after_event <- sum(after)
     has <- has & !after

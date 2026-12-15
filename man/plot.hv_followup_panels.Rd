@@ -15,7 +15,7 @@ readable as a distribution.}
 \item{potential}{\code{TRUE} adds one percentage-of-potential-follow-up figure
 per panel, and one for echo, named \verb{potential_<panel>} and
 \code{potential_echo} (alive with no event under \code{echo_by}, alive without it); y is shown from 0 to
-100, and a value over 100 is kept
+100, or to the largest value when one is over 100, which is kept
 in the data. Default \code{FALSE}.}
 
 \item{echo_count}{Whether to draw the echo count figure. \code{NULL} (default)

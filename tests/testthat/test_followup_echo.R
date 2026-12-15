@@ -462,3 +462,27 @@ test_that("echo potential counts a patient alive only when no panel flags a deat
   expect_lte(sum(fp$tables$potential$panel == "echo"), length(alive_ids))
   expect_gt(sum(fp$tables$potential$panel == "echo"), 0L)
 })
+
+test_that("a potential figure's y range reaches a value over 100", {
+  close <- as.Date("1990-01-01") + round(max(dta$iv_opyrs) * 365.2425)
+  expect_warning(fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, close_date = close),
+                 "past the close date")
+  top <- max(fp$tables$potential$percent)
+  expect_gt(top, 100)
+  b <- ggplot2::ggplot_build(plot(fp, potential = TRUE)$potential_all)
+  expect_gte(b$layout$panel_params[[1]]$y.range[2], top)
+})
+
+test_that("the per-patient route counts a last echo whose patient has no operation interval", {
+  d <- dta
+  d$last <- ifelse(d$id <= 40, 0.5, NA)
+  d$iv_opyrs[1:2] <- NA
+  et <- hvtiPlotR:::.followup_echo_table(d, "id", "iv_opyrs", NULL, "last", NULL, NULL)
+  expect_identical(et$n_opyrs_missing, 2L)
+  w <- testthat::capture_warnings(
+    fp <- hv_followup_panels(d, origin_year = 1990, panels = all_deaths, echo_time_col = "last", id_col = "id")
+  )
+  expect_length(grep("belong to patients with no `iv_opyrs`", w), 1L)
+  expect_length(grep("excluded from the death panel", w), 1L)
+  expect_identical(fp$meta$n_echo_opyrs_missing, 2L)
+})
