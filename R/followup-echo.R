@@ -42,22 +42,33 @@
   if (is.null(outcome)) {
     outcome <- data.frame(outcome = rep("All", nrow(data)), event_time = NA_real_, death_time = NA_real_)
   }
-  n_after_event <- n_after_death <- n_unmatched <- 0L
+  n_after_event <- n_after_death <- n_unmatched <- n_opyrs_missing <- 0L
+  rows <- integer()
   if (is.null(echo)) {
     has <- !is.na(data[[echo_time_col]]) & !is.na(data[[opyrs_col]])
-    n_echo <- if (is.null(echo_count_col)) rep(NA_integer_, sum(has)) else as.integer(data[[echo_count_col]][has])
-    table <- data.frame(opyrs = data[[opyrs_col]][has], last_echo = as.numeric(data[[echo_time_col]][has]),
-                        n_echo = n_echo, outcome = outcome$outcome[has])
+    last <- as.numeric(data[[echo_time_col]])
+    n_all <- if (is.null(echo_count_col)) rep(NA_integer_, nrow(data)) else as.integer(data[[echo_count_col]])
+    # As on the long route, a last echo strictly after the event is dropped and counted.
+    after <- has & !is.na(outcome$event_time) & last > outcome$event_time
+    n_after_event <- sum(after)
+    has <- has & !after
+    if (!is.null(outcome$death_time)) {
+      n_after_death <- sum(has & !is.na(outcome$death_time) & last > outcome$death_time)
+    }
+    table <- data.frame(opyrs = data[[opyrs_col]][has], last_echo = last[has],
+                        n_echo = n_all[has], outcome = outcome$outcome[has])
+    rows <- which(has)
     if (!is.null(id_col)) table <- cbind(id = data[[id_col]][has], table)
     points <- data.frame(opyrs = table$opyrs, echo_time = table$last_echo, outcome = table$outcome)
   } else {
     echo <- echo[!is.na(echo[[echo_time_col]]), , drop = FALSE]
-    row <- match(echo[[id_col]], data[[id_col]])
+    row <- match(echo[[id_col]], data[[id_col]], incomparables = NA)
     n_unmatched <- sum(is.na(row))
     t <- as.numeric(echo[[echo_time_col]])[!is.na(row)]
     row <- row[!is.na(row)]
     # A patient with no operation interval has no place on the x-axis, as on the panels.
     keep <- !is.na(data[[opyrs_col]][row])
+    n_opyrs_missing <- sum(!keep)
     t <- t[keep]
     row <- row[keep]
     after <- !is.na(outcome$event_time[row]) & t > outcome$event_time[row]
@@ -67,12 +78,13 @@
     n_after_death <- sum(!is.na(outcome$death_time[row]) & t > outcome$death_time[row])
     points <- data.frame(opyrs = data[[opyrs_col]][row], echo_time = t, outcome = outcome$outcome[row])
     ids <- sort(unique(row))
+    rows <- ids
     table <- data.frame(id = data[[id_col]][ids], opyrs = data[[opyrs_col]][ids],
                         last_echo = vapply(ids, function(r) max(t[row == r]), numeric(1L)),
                         n_echo = vapply(ids, function(r) sum(row == r), integer(1L)),
                         outcome = outcome$outcome[ids])
   }
-  n_negative <- sum(points$echo_time < 0)
+  n_negative <- sum(points$echo_time < 0, na.rm = TRUE)
   if (n_after_death > 0L) {
     warning(n_after_death, " echo(es) fall after the patient's death; they are drawn, and counted in ",
             "meta$n_echo_after_death. Check the echo and death intervals.", call. = FALSE)
@@ -81,8 +93,9 @@
     warning(n_negative, " echo(es) have a negative interval, before the operation; they are drawn where they fall ",
             "and counted in meta$n_echo_negative.", call. = FALSE)
   }
-  list(table = table, points = points, n_after_event = as.integer(n_after_event),
+  list(table = table, rows = rows, points = points, n_after_event = as.integer(n_after_event),
        n_after_death = as.integer(n_after_death), n_unmatched = as.integer(n_unmatched),
+       n_opyrs_missing = as.integer(n_opyrs_missing),
        n_negative = as.integer(n_negative))
 }
 
@@ -92,9 +105,9 @@
 # death at year 2 of a possible 15 as 13% follow-up. The operation date is
 # study_start plus opyrs years of 365.2425 days, the arithmetic hv_followup()
 # draws its diagonal with. A value over 100 is follow-up recorded past the
-# close date; it is kept and counted. An estimated close date is rounded up
-# (hv_followup_panels()), so it is never before any follow-up.
-.followup_potential <- function(data, opyrs_col, study_start, close, panels, events, echo_table) {
+# close date; it is kept and counted. For echo, `echo_alive` says which echo-table rows are alive. An
+# estimated close date is rounded up (hv_followup_panels()), so it is never before any follow-up.
+.followup_potential <- function(data, opyrs_col, study_start, close, panels, events, echo_table, echo_alive = NULL) {
   year_days <- 365.2425
   one <- function(panel, opyrs, recorded) {
     keep <- !is.na(opyrs) & !is.na(recorded)
@@ -123,7 +136,10 @@
     rows <- c(rows, list(one(nm, opyrs[free], as.numeric(data[[e$time[1L]]])[free])))
   }
   if (!is.null(echo_table)) {
-    free <- echo_table$outcome %in% c("No event", "All")
+    # Without echo_by the outcome is "All": the censored set is then the patients alive, as on a death
+    # panel, not everyone with an echo (a death ends follow-up legitimately).
+    alive <- if (is.null(echo_alive)) rep(TRUE, nrow(echo_table)) else echo_alive %in% TRUE
+    free <- echo_table$outcome == "No event" | (echo_table$outcome == "All" & alive)
     rows <- c(rows, list(one("echo", echo_table$opyrs[free], echo_table$last_echo[free])))
   }
   rows <- rows[!vapply(rows, is.null, logical(1L))]

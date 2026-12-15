@@ -46,6 +46,10 @@
 #' which otherwise slides every point along the x-axis without any other
 #' symptom, and stop.
 #'
+#' **Echoes after the event.** With `echo_by`, the echo triangle and counts drop
+#' an echo strictly after the patient's event, but the panels' echo ticks still
+#' show every echo, including those after the event.
+#'
 #' **An operation before the origin**, a negative `opyrs_col`, is drawn where
 #' it falls, to the left of where the diagonal starts, with a warning, and
 #' counted in `meta$n_opyrs_negative`. It usually means the build counted
@@ -82,9 +86,11 @@
 #'   date-time. Optional when `origin_year` is given, where it checks it;
 #'   required when `origin_year` is `NULL`, where it supplies it.
 #' @param id_col Name of the patient identifier, the same column in `data` and
-#'   in `echo`. Needed with `echo` for the echo follow-up: it matches each echo
-#'   to its patient. Without it, `echo` draws its ticks as before and nothing
-#'   else.
+#'   in `echo`; it must hold one row per patient in `data`. Needed with `echo`
+#'   for the echo follow-up: it matches each echo to its patient. With `echo`,
+#'   the operation interval is read from `data` by `id_col` when `echo` does
+#'   not carry it. Without `id_col`, `echo` draws its ticks as before and
+#'   nothing else.
 #' @param echo_by `NULL`, or the name of one `events` entry. Each patient's
 #'   outcome under that entry (no event, the event's label, or death, by the
 #'   entry's own rules) colors the echo figures, and an echo strictly after the
@@ -104,11 +110,13 @@
 #'     `n_obs`, `n_opyrs_missing`, `n_opyrs_negative` and `n_potential_over` (patient-panels
 #'     recording follow-up past the close date); only with the echo table,
 #'     also `echo_by`, `n_echo_after_event`, `n_echo_after_death`,
-#'     `n_echo_unmatched` and `n_echo_negative`.}
+#'     `n_echo_unmatched`, `n_echo_opyrs_missing` (echoes of patients with no
+#'     `opyrs_col`) and `n_echo_negative`.}
 #'   \item{`$tables`}{`panels`, a named list of [hv_followup()] objects;
 #'     `potential`, one row per censored patient per panel and for echo (`panel`, `opyrs`,
 #'     `recorded`, `potential`, `percent`): alive for a death panel, alive with no event for
-#'     an event panel and, under `echo_by`, for echo. `percent` is `100 * recorded / potential`;
+#'     an event panel and, for echo, alive with no event under `echo_by` and alive without it.
+#'     `percent` is `100 * recorded / potential`;
 #'     patients with no potential follow-up (operated on or after the close date) are left out;
 #'     `echo`, one row per patient with an echo (`id`, `opyrs`, `last_echo`,
 #'     `n_echo`, `outcome`); and `echo_points`, every echo kept (`opyrs`,
@@ -251,7 +259,9 @@ hv_followup_panels <- function(data,
                           unlist(lapply(events, `[`, c("event", "death")), use.names = FALSE)))
   time_cols <- unique(c(vapply(panels, `[[`, "", "time"),
                         unlist(lapply(events, `[`, c("time", "death_time")), use.names = FALSE)))
-  unknown <- setdiff(c(opyrs_col, opdate_col, id_col, echo_count_col, status_cols, time_cols), names(data))
+  echo_data_col <- if (has_echo && !long_echo) echo_time_col
+  unknown <- setdiff(c(opyrs_col, opdate_col, id_col, echo_count_col, echo_data_col, status_cols, time_cols),
+                     names(data))
   if (length(unknown)) {
     stop("Column(s) not in the data: ", paste(unknown, collapse = ", "), ".", call. = FALSE)
   }
@@ -259,12 +269,30 @@ hv_followup_panels <- function(data,
     stop("`id_col` (", id_col, ") is not a column of `echo`.", call. = FALSE)
   }
   # The per-patient echo interval is read from `data`, so it is an interval column too.
-  echo_data_col <- if (has_echo && !long_echo) echo_time_col
   not_numeric <- Filter(function(v) v %in% names(data) && !is.numeric(data[[v]]),
                         c(opyrs_col, time_cols, echo_data_col, echo_count_col))
   if (length(not_numeric)) {
     stop("Interval column(s) must be numeric years: ", paste(not_numeric, collapse = ", "), ".",
          call. = FALSE)
+  }
+  if (long_echo) {
+    if (!echo_time_col %in% names(echo) || !is.numeric(echo[[echo_time_col]])) {
+      stop("`echo_time_col` (", echo_time_col, ") must be a numeric column of `echo`.", call. = FALSE)
+    }
+    # One row per patient, or an echo's patient is ambiguous and match() quietly takes the first.
+    if (echo_table_wanted && anyDuplicated(data[[id_col]][!is.na(data[[id_col]])])) {
+      stop("`", id_col, "` must hold one row per patient in `data`: it has duplicated values, so an echo cannot ",
+           "be matched to one patient.", call. = FALSE)
+    }
+    # The panels place each echo by the operation interval, which `echo` may not carry.
+    eo <- if (is.null(echo_opyrs_col)) opyrs_col else echo_opyrs_col
+    if (!is.null(echo_opyrs_col) && !echo_opyrs_col %in% names(echo)) {
+      stop("`echo_opyrs_col` (", echo_opyrs_col, ") is not a column of `echo`.", call. = FALSE)
+    }
+    if (is.null(id_col) && !eo %in% names(echo)) {
+      stop("`echo` has no operation interval column `", eo, "`: add it, or give `id_col` to read it from `data`.",
+           call. = FALSE)
+    }
   }
   not_binary <- Filter(function(v) {
     x <- data[[v]]
@@ -336,10 +364,20 @@ hv_followup_panels <- function(data,
     close_source <- "set in close_date"
   }
 
+  # An echo frame without the operation interval takes each patient's from `data`. Echoes that match
+  # no patient, or a patient with no interval, have no place on the panels and are left out of them;
+  # the echo table still sees every echo and is where they are counted.
+  echo_panels <- echo
+  if (long_echo && !is.null(id_col) && !eo %in% names(echo)) {
+    m <- match(echo[[id_col]], data[[id_col]], incomparables = NA)
+    echo_panels[[opyrs_col]] <- data[[opyrs_col]][m]
+    echo_panels <- echo_panels[!is.na(echo_panels[[opyrs_col]]), , drop = FALSE]
+  }
+
   common <- list(data = data, iv_opyrs_col = opyrs_col, origin_year = origin_year,
                  study_start = study_start, study_end = study_end,
                  close_date = close, tolower_names = FALSE,
-                 echo = echo, echo_time_col = echo_time_col, echo_opyrs_col = echo_opyrs_col)
+                 echo = echo_panels, echo_time_col = echo_time_col, echo_opyrs_col = echo_opyrs_col)
   built <- list()
   rows <- list()
   for (nm in names(panels)) {
@@ -370,8 +408,18 @@ hv_followup_panels <- function(data,
       outcome$death_time <- ifelse(as.logical(data[[e$death]]), as.numeric(data[[e$death_time]]), NA_real_)
     }
     echo_out <- .followup_echo_table(data, id_col, opyrs_col, echo, echo_time_col, echo_count_col, outcome)
+    if (echo_out$n_unmatched + echo_out$n_opyrs_missing > 0L) {
+      warning(echo_out$n_unmatched, " echo(es) match no patient in `data` and ", echo_out$n_opyrs_missing,
+              " belong to patients with no `", opyrs_col, "`; they are left out and counted in meta.",
+              if (echo_out$n_unmatched > 0L) {
+                " The id columns may differ in type or format (e.g. numeric vs character)."
+              }, call. = FALSE)
+    }
   }
-  potential <- .followup_potential(data, opyrs_col, study_start, close, panels, events, echo_out$table)
+  # Without echo_by, echo potential counts the living, by the first death panel's indicator.
+  first <- data[[panels[[1L]]$status]]
+  echo_alive <- if (!is.null(echo_out)) !is.na(first[echo_out$rows]) & !as.logical(first[echo_out$rows])
+  potential <- .followup_potential(data, opyrs_col, study_start, close, panels, events, echo_out$table, echo_alive)
   if (potential$n_over > 0L) {
     warning(potential$n_over, " patient-panel(s) record follow-up past the close date (over 100% of potential); ",
             "they are drawn where they fall and counted in meta$n_potential_over.", call. = FALSE)
@@ -397,6 +445,7 @@ hv_followup_panels <- function(data,
   if (!is.null(echo_out)) {
     meta <- c(meta, list(echo_by = echo_by, n_echo_after_event = echo_out$n_after_event,
                          n_echo_after_death = echo_out$n_after_death, n_echo_unmatched = echo_out$n_unmatched,
+                         n_echo_opyrs_missing = echo_out$n_opyrs_missing,
                          n_echo_negative = echo_out$n_negative))
     tables <- c(tables, list(echo = echo_out$table, echo_points = echo_out$points))
   }
@@ -474,12 +523,20 @@ print.hv_followup_panels <- function(x, ...) {
 #'   readable as a distribution.
 #' @param potential `TRUE` adds one percentage-of-potential-follow-up figure
 #'   per panel, and one for echo, named `potential_<panel>` and
-#'   `potential_echo`; y is shown from 0 to 100, and a value over 100 is kept
+#'   `potential_echo` (alive with no event under `echo_by`, alive without it); y is shown from 0 to
+#'   100, and a value over 100 is kept
 #'   in the data. Default `FALSE`.
 #' @param echo_count Whether to draw the echo count figure. `NULL` (default)
 #'   draws it when a count exists; `TRUE` requires one and stops without it;
 #'   `FALSE` skips it.
-#' @param ... Passed to [plot.hv_followup()], for example `diagonal_color`.
+#' @param ... Passed to [plot.hv_followup()], for example `diagonal_color`. The echo
+#'   figure's diagonal reads `diagonal_color`, `diagonal_linetype` and
+#'   `diagonal_linewidth` too.
+#'
+#' @details The echo figures (`echo`, `echo_count`, `echo_count_by`) come only when the
+#' echo table is built: not for a long `echo` without `id_col`. `echo_count_by`
+#' needs `echo_by`. A panel with no censored patients with potential
+#' follow-up gets no `potential_<panel>` figure.
 #'
 #' @return A named list of bare `ggplot` objects: one per panel, in the order
 #'   of `x$data`; then, with echo input, `echo`, `echo_count` and
@@ -511,11 +568,14 @@ plot.hv_followup_panels <- function(x, alpha = 0.5, potential = FALSE, echo_coun
   if (!is.null(et)) {
     et$operation_year <- x$meta$origin_year + et$opyrs
     diag <- x$tables$panels[[1L]]$tables$diagonal
+    dots <- list(...)
+    dg <- function(arg, default) if (is.null(dots[[arg]])) default else dots[[arg]]
     pt_aes <- if (by) ggplot2::aes(color = .data[["outcome"]], shape = .data[["outcome"]]) else ggplot2::aes()
     out$echo <- ggplot2::ggplot(et, ggplot2::aes(.data[["operation_year"]], .data[["last_echo"]])) +
       ggplot2::geom_point(pt_aes, alpha = alpha) +
       ggplot2::geom_line(data = diag, ggplot2::aes(.data[["operation_year"]], .data[["follow_up"]]),
-                         inherit.aes = FALSE, linetype = "dashed", color = "orange")
+                         inherit.aes = FALSE, linetype = dg("diagonal_linetype", "dashed"),
+                         color = dg("diagonal_color", "orange"), linewidth = dg("diagonal_linewidth", 0.6))
     has_count <- any(!is.na(et$n_echo))
     if (isTRUE(echo_count) && !has_count) stop(no_count, call. = FALSE)
     if (!isFALSE(echo_count) && has_count) {

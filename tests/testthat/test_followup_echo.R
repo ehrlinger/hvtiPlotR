@@ -211,7 +211,7 @@ test_that("hv_followup_panels() carries the potential table", {
                            echo = long_echo, echo_time_col = "iv_echo", id_col = "id", echo_by = "ev")
   expect_identical(unique(fp$tables$potential$panel), c("all", "ev", "echo"))
   expect_true(all(fp$tables$potential$percent >= 0))
-  expect_identical(fp$meta$n_potential_over, sum(fp$tables$potential$percent > 100))
+  expect_identical(fp$meta$n_potential_over, 0L)
 })
 
 test_that("follow-up to the estimated close is not read as over 100 by day rounding", {
@@ -275,4 +275,177 @@ test_that("the count figure needs a count, and says how to give one", {
 test_that("potential = TRUE refuses a panel name that would collide", {
   fp <- hv_followup_panels(dta, origin_year = 1990, panels = list(potential_x = all_deaths$all))
   expect_error(plot(fp, potential = TRUE), "potential_x")
+})
+
+# ---- final-review fixes ---------------------------------------------------
+
+test_that("event_time with competing events is the time of the event that won", {
+  d <- data.frame(dead = 0, iv_dead = 9, a = c(1, 1, 0, 0), b = c(0, 1, 1, 0),
+                  ta = c(5, 5, 5, 5), tb = c(3, 2, 7, 3))
+  e <- list(event = c("a", "b"), time = c("ta", "tb"), death = "dead", death_time = "iv_dead")
+  out <- hvtiPlotR:::.followup_outcome(d, e, c("A", "B"))
+  expect_identical(out$outcome, c("A", "B", "B", "No event"))
+  expect_identical(out$event_time, c(5, 2, 7, NA))
+})
+
+test_that("duplicate patient ids stop before any panel is built; NA ids do not count as duplicates", {
+  d <- dta
+  d$id[2] <- d$id[1]
+  expect_error(hv_followup_panels(d, origin_year = 1990, panels = all_deaths, echo = long_echo,
+                                  echo_time_col = "iv_echo", id_col = "id"),
+               "`id`.*one row per patient")
+  d <- dta
+  d$id[1:2] <- NA
+  expect_no_error(suppressWarnings(
+    hv_followup_panels(d, origin_year = 1990, panels = all_deaths, echo = long_echo,
+                       echo_time_col = "iv_echo", id_col = "id")
+  ))
+})
+
+test_that("an echo with an NA id is unmatched, even when a patient's id is NA", {
+  d <- outcome_data
+  d$id[5] <- NA
+  e <- data.frame(id = c(NA, 1), iv_echo = c(1, 1))
+  et <- hvtiPlotR:::.followup_echo_table(d, "id", "iv_opyrs", e, "iv_echo", NULL, NULL)
+  expect_identical(et$n_unmatched, 1L)
+  expect_identical(et$table$id, 1L)
+})
+
+test_that("unmatched echoes warn once, with the count and a hint about id types", {
+  e <- rbind(long_echo[1:30, ], transform(long_echo[rep(1, 3), ], id = 9999))
+  w <- testthat::capture_warnings(
+    fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, echo = e,
+                             echo_time_col = "iv_echo", id_col = "id")
+  )
+  expect_length(w, 1L)
+  expect_match(w, "^3 echo\\(es\\) match no patient in `data`")
+  expect_match(w, "type or format")
+  expect_identical(fp$meta$n_echo_unmatched, 3L)
+})
+
+test_that("an echo with a non-numeric interval stops before any panel is built", {
+  e <- long_echo
+  e$iv_echo <- as.character(e$iv_echo)
+  expect_error(hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, echo = e,
+                                  echo_time_col = "iv_echo", id_col = "id"),
+               "`echo_time_col` \\(iv_echo\\) must be a numeric column of `echo`")
+  expect_error(hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, echo = e,
+                                  echo_time_col = "nope", id_col = "id"),
+               "`echo_time_col` \\(nope\\) must be a numeric column of `echo`")
+})
+
+test_that("a missing echo interval is not counted as negative", {
+  e <- data.frame(id = c(1, 1), iv_echo = c(NA, 1))
+  et <- hvtiPlotR:::.followup_echo_table(outcome_data, "id", "iv_opyrs", e, "iv_echo", NULL, NULL)
+  expect_identical(et$n_negative, 0L)
+})
+
+test_that("per-patient echo_by drops a last echo strictly after the event and counts it; the event day is kept", {
+  wide <- transform(outcome_data, last = c(1, 3, NA, NA, NA))
+  et <- hvtiPlotR:::.followup_echo_table(wide, "id", "iv_opyrs", NULL, "last", NULL, oc())
+  expect_identical(et$n_after_event, 1L)
+  expect_identical(et$table$id, 1L)
+  expect_identical(nrow(et$points), 1L)
+  wide <- transform(outcome_data, last = c(1, 2, NA, NA, NA))
+  et <- hvtiPlotR:::.followup_echo_table(wide, "id", "iv_opyrs", NULL, "last", NULL, oc())
+  expect_identical(et$n_after_event, 0L)
+  expect_identical(et$table$id, 1:2)
+})
+
+test_that("per-patient echo_by counts a last echo after death, and hv_followup_panels warns", {
+  wide <- transform(outcome_data, last = c(NA, NA, 3.5, NA, NA))
+  expect_warning(et <- hvtiPlotR:::.followup_echo_table(wide, "id", "iv_opyrs", NULL, "last", NULL, oc()),
+                 "fall after the patient's death")
+  expect_identical(et$n_after_death, 1L)
+  d <- dta
+  d$last <- ifelse(d$id <= 30, d$iv_dead + 1, NA)
+  d$last[d$deads == 0] <- NA
+  expect_warning(
+    fp <- hv_followup_panels(d, origin_year = 1990, panels = all_deaths, events = ev, echo_time_col = "last",
+                             id_col = "id", echo_by = "ev"),
+    "fall after the patient's death"
+  )
+  expect_gt(fp$meta$n_echo_after_death, 0L)
+})
+
+test_that("an echo frame with only an id and an interval builds every panel; ticks equal the matched echoes", {
+  e <- data.frame(id = dta$id[1:20], iv_echo = pmax(dta$iv_dead[1:20], 0.1) * 0.5)
+  fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, events = ev, echo = e,
+                           echo_time_col = "iv_echo", id_col = "id")
+  expect_identical(fp$tables$panels$all$meta$n_echo, 20L)
+  expect_identical(fp$tables$panels$ev$meta$n_echo, 20L)
+  expect_identical(sum(fp$tables$echo$n_echo), 20L)
+  expect_identical(fp$meta$n_echo_unmatched, 0L)
+  expect_identical(fp$meta$n_echo_opyrs_missing, 0L)
+})
+
+test_that("unmatched and no-opyrs echoes leave the panels, are counted, and warn once", {
+  d <- dta
+  d$iv_opyrs[3] <- NA
+  e <- data.frame(id = c(1:10, 9999, 9999), iv_echo = 0.5)
+  w <- testthat::capture_warnings(
+    fp <- hv_followup_panels(d, origin_year = 1990, panels = all_deaths, echo = e,
+                             echo_time_col = "iv_echo", id_col = "id")
+  )
+  expect_length(grep("match no patient", w), 1L)
+  expect_match(w[grep("match no patient", w)], "^2 echo\\(es\\) match no patient in `data` and 1 belong to patients")
+  expect_identical(fp$meta$n_echo_unmatched, 2L)
+  expect_identical(fp$meta$n_echo_opyrs_missing, 1L)
+  expect_identical(fp$tables$panels$all$meta$n_echo, 9L)
+})
+
+test_that("an explicit echo_opyrs_col that echo lacks stops; so does no id_col with no interval column", {
+  e <- data.frame(id = dta$id[1:5], iv_echo = 1)
+  expect_error(hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, echo = e,
+                                  echo_time_col = "iv_echo", id_col = "id", echo_opyrs_col = "nope"),
+               "`echo_opyrs_col` \\(nope\\) is not a column of `echo`")
+  expect_error(hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, echo = e["iv_echo"],
+                                  echo_time_col = "iv_echo"),
+               "`echo` has no operation interval column `iv_opyrs`: add it, or give `id_col`")
+})
+
+test_that("the estimated close date is rounded up, so a follow-up just past a whole day is not over 100", {
+  d <- data.frame(iv_opyrs = 0, dead = 0, iv_dead = 3653.3 / 365.2425)
+  fp <- hv_followup_panels(d, origin_year = 1990, panels = all_deaths)
+  expect_identical(fp$meta$close_date, as.Date("1990-01-01") + 3654)
+  expect_lte(fp$tables$potential$percent, 100)
+  expect_identical(fp$meta$n_potential_over, 0L)
+})
+
+test_that("the echo triangle's diagonal takes the diagonal_* arguments, with hv_followup's defaults", {
+  fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths,
+                           echo = long_echo, echo_time_col = "iv_echo", id_col = "id")
+  line <- plot(fp)$echo$layers[[2]]$aes_params
+  expect_identical(line$colour, "orange")
+  expect_identical(line$linetype, "dashed")
+  expect_identical(line$linewidth, 0.6)
+  line <- plot(fp, diagonal_color = "blue", diagonal_linetype = "solid",
+               diagonal_linewidth = 1)$echo$layers[[2]]$aes_params
+  expect_identical(line$colour, "blue")
+  expect_identical(line$linetype, "solid")
+  expect_identical(line$linewidth, 1)
+})
+
+test_that("with echo_by the triangle maps colour and shape to outcome", {
+  fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, events = ev,
+                           echo = long_echo, echo_time_col = "iv_echo", id_col = "id", echo_by = "ev")
+  m <- plot(fp)$echo$layers[[1]]$mapping
+  expect_identical(rlang::as_label(m$colour), "outcome")
+  expect_identical(rlang::as_label(m$shape), "outcome")
+})
+
+test_that("without echo_by, the echo potential counts living patients only", {
+  fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths,
+                           echo = long_echo, echo_time_col = "iv_echo", id_col = "id")
+  et <- fp$tables$echo
+  expect_true(any(dta$dead[match(et$id, dta$id)] == 1))
+  alive <- et$id[dta$dead[match(et$id, dta$id)] == 0]
+  n_echo_rows <- sum(fp$tables$potential$panel == "echo")
+  expect_lte(n_echo_rows, length(alive))
+  expect_gt(n_echo_rows, 0L)
+  # per-patient route too
+  d <- dta
+  d$last <- ifelse(d$id <= 40, 0.5, NA)
+  fp2 <- hv_followup_panels(d, origin_year = 1990, panels = all_deaths, echo_time_col = "last", id_col = "id")
+  expect_identical(sum(fp2$tables$potential$panel == "echo"), sum(d$id <= 40 & d$dead == 0))
 })

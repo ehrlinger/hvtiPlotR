@@ -14,14 +14,17 @@ readable as a distribution.}
 
 \item{potential}{\code{TRUE} adds one percentage-of-potential-follow-up figure
 per panel, and one for echo, named \verb{potential_<panel>} and
-\code{potential_echo}; y is shown from 0 to 100, and a value over 100 is kept
+\code{potential_echo} (alive with no event under \code{echo_by}, alive without it); y is shown from 0 to
+100, and a value over 100 is kept
 in the data. Default \code{FALSE}.}
 
 \item{echo_count}{Whether to draw the echo count figure. \code{NULL} (default)
 draws it when a count exists; \code{TRUE} requires one and stops without it;
 \code{FALSE} skips it.}
 
-\item{...}{Passed to \code{\link[=plot.hv_followup]{plot.hv_followup()}}, for example \code{diagonal_color}.}
+\item{...}{Passed to \code{\link[=plot.hv_followup]{plot.hv_followup()}}, for example \code{diagonal_color}. The echo
+figure's diagonal reads \code{diagonal_color}, \code{diagonal_linetype} and
+\code{diagonal_linewidth} too.}
 }
 \value{
 A named list of bare \code{ggplot} objects: one per panel, in the order
@@ -36,6 +39,12 @@ Draws one bare goodness-of-follow-up figure per panel, through
 caller, as everywhere in this package; the state levels are \code{"Alive"} and
 \code{"Dead"} for a death panel, and \code{"No event"}, the event's label (or labels,
 for competing events) and \code{"Death"} for an event panel.
+}
+\details{
+The echo figures (\code{echo}, \code{echo_count}, \code{echo_count_by}) come only when the
+echo table is built: not for a long \code{echo} without \code{id_col}. \code{echo_count_by}
+needs \code{echo_by}. A panel with no censored patients with potential
+follow-up gets no \verb{potential_<panel>} figure.
 }
 \examples{
 dta <- sample_goodness_followup_data()
