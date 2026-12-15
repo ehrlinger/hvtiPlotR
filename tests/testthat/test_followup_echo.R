@@ -643,3 +643,20 @@ test_that("without echo_by, the late echo still reaches the close date and the t
   expect_gt(as.numeric(fp$meta$close_date - as.Date("1990-01-01")) / 365.2425, 19.9)
   expect_identical(fp$tables$panels$all$meta$n_echo, 2L)
 })
+
+# Re-review P2b: echo_time_col may also be a panel's time column; filtering echoes must not touch it.
+test_that("a per-patient echo column shared with a panel keeps the panel whole under echo_by", {
+  d <- data.frame(iv_opyrs = c(0, 0, 0), fu = c(5, 5, 5), dead = c(0, 0, 0),
+                  reop = c(1, 0, 0), iv_reop = c(2, 5, 5))
+  ev1 <- list(ev = list(event = "reop", time = "iv_reop", death = "dead", death_time = "fu", label = "Reoperation"))
+  pn <- list(all = list(status = "dead", time = "fu"))
+  fp <- hv_followup_panels(d, origin_year = 1990, panels = pn, events = ev1, echo_time_col = "fu",
+                           echo_by = "ev")
+  expect_identical(fp$tables$panels$all$meta$n_patients, 3L)
+  expect_identical(fp$tables$panels$ev$meta$n_event_patients, 3L)
+  expect_identical(fp$tables$panels$all$meta$n_echo, 2L)
+  expect_equal(as.numeric(fp$meta$close_date - as.Date("1990-01-01")) / 365.2425, 5, tolerance = 0.001)
+  pot <- fp$tables$potential
+  expect_identical(nrow(pot[pot$panel == "all", ]), 3L)
+  expect_identical(nrow(pot[pot$panel == "echo", ]), 2L)
+})

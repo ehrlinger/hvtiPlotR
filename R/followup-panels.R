@@ -374,6 +374,7 @@ hv_followup_panels <- function(data,
   outcome_by <- NULL
   echo_f <- echo
   data_f <- data
+  echo_col_panels <- echo_time_col
   if (has_echo && !is.null(echo_by)) {
     e <- events[[echo_by]]
     label <- if (!is.null(e$label)) e$label else if (length(e$event) == 1L) echo_by else e$event
@@ -387,7 +388,11 @@ hv_followup_panels <- function(data,
     } else {
       after <- !is.na(data[[echo_time_col]]) & !is.na(outcome_by$event_time) &
         data[[echo_time_col]] > outcome_by$event_time
-      data_f[[echo_time_col]][after] <- NA
+      # A separate column read only by the echo ticks: echo_time_col may also be a panel's time column,
+      # which the panels must keep whole.
+      echo_col_panels <- ".followup_echo_drawn"
+      data_f[[echo_col_panels]] <- as.numeric(data[[echo_time_col]])
+      data_f[[echo_col_panels]][after] <- NA_real_
     }
   }
   if (is.null(close_date)) {
@@ -395,7 +400,7 @@ hv_followup_panels <- function(data,
     # Echoes extend the reach: an echo is follow-up too. Only those with a place on the x-axis count.
     if (has_echo) {
       echo_reach <- if (!long_echo) {
-        opyrs + data_f[[echo_time_col]]
+        opyrs + data_f[[echo_col_panels]]
       } else if (!is.null(id_col)) {
         # The table and potential place an echo by `data`'s interval, the panel ticks by `echo`'s own when
         # it carries one: the close date must not precede either.
@@ -434,7 +439,7 @@ hv_followup_panels <- function(data,
   common <- list(data = data_f, iv_opyrs_col = opyrs_col, origin_year = origin_year,
                  study_start = study_start, study_end = study_end,
                  close_date = close, tolower_names = FALSE,
-                 echo = echo_panels, echo_time_col = echo_time_col, echo_opyrs_col = echo_opyrs_col)
+                 echo = echo_panels, echo_time_col = echo_col_panels, echo_opyrs_col = echo_opyrs_col)
   built <- list()
   rows <- list()
   for (nm in names(panels)) {
