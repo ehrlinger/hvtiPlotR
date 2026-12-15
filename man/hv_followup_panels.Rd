@@ -14,7 +14,10 @@ hv_followup_panels(
   echo = NULL,
   echo_time_col = NULL,
   echo_opyrs_col = NULL,
-  opdate_col = NULL
+  opdate_col = NULL,
+  id_col = NULL,
+  echo_by = NULL,
+  echo_count_col = NULL
 )
 }
 \arguments{
@@ -51,6 +54,21 @@ to draw every echo. See the echo-layer section of \code{\link[=hv_followup]{hv_f
 \item{opdate_col}{Name of the operation date column, a \code{Date} or a
 date-time. Optional when \code{origin_year} is given, where it checks it;
 required when \code{origin_year} is \code{NULL}, where it supplies it.}
+
+\item{id_col}{Name of the patient identifier, the same column in \code{data} and
+in \code{echo}. Needed with \code{echo} for the echo follow-up: it matches each echo
+to its patient. Without it, \code{echo} draws its ticks as before and nothing
+else.}
+
+\item{echo_by}{\code{NULL}, or the name of one \code{events} entry. Each patient's
+outcome under that entry (no event, the event's label, or death, by the
+entry's own rules) colors the echo figures, and an echo strictly after the
+patient's event is dropped: it measures the new valve. An echo on the
+event day is kept. \code{meta$n_echo_after_event} counts those dropped.}
+
+\item{echo_count_col}{For one echo per patient: the column of \code{data} holding
+each patient's echo count, for the echo count figure. Ignored, with a
+warning, when \code{echo} is given, because the count is derived.}
 }
 \value{
 An object of class \code{c("hv_followup_panels", "hv_data")}:
@@ -60,8 +78,14 @@ An object of class \code{c("hv_followup_panels", "hv_data")}:
 \code{n_excluded}.}
 \item{\verb{$meta}}{Named list: \code{opyrs_col}, \code{origin_year}, \code{origin_source}, \code{study_start},
 \code{study_end}, \code{first_operation}, \code{close_date}, \code{close_source},
-\code{n_obs}, \code{n_opyrs_missing} and \code{n_opyrs_negative}.}
-\item{\verb{$tables}}{\code{panels}, a named list of \code{\link[=hv_followup]{hv_followup()}} objects.}
+\code{n_obs}, \code{n_opyrs_missing} and \code{n_opyrs_negative}; with the echo table,
+also \code{echo_by}, \code{n_echo_after_event}, \code{n_echo_after_death},
+\code{n_echo_unmatched} and \code{n_echo_negative}.}
+\item{\verb{$tables}}{\code{panels}, a named list of \code{\link[=hv_followup]{hv_followup()}} objects;
+\code{echo}, one row per patient with an echo (\code{id}, \code{opyrs}, \code{last_echo},
+\code{n_echo}, \code{outcome}); and \code{echo_points}, every echo kept (\code{opyrs},
+\code{echo_time}, \code{outcome}). Both are \code{NULL} without echo input, or with
+\code{echo} and no \code{id_col}.}
 }
 }
 \description{

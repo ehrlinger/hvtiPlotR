@@ -80,6 +80,18 @@
 #' @param opdate_col Name of the operation date column, a `Date` or a
 #'   date-time. Optional when `origin_year` is given, where it checks it;
 #'   required when `origin_year` is `NULL`, where it supplies it.
+#' @param id_col Name of the patient identifier, the same column in `data` and
+#'   in `echo`. Needed with `echo` for the echo follow-up: it matches each echo
+#'   to its patient. Without it, `echo` draws its ticks as before and nothing
+#'   else.
+#' @param echo_by `NULL`, or the name of one `events` entry. Each patient's
+#'   outcome under that entry (no event, the event's label, or death, by the
+#'   entry's own rules) colors the echo figures, and an echo strictly after the
+#'   patient's event is dropped: it measures the new valve. An echo on the
+#'   event day is kept. `meta$n_echo_after_event` counts those dropped.
+#' @param echo_count_col For one echo per patient: the column of `data` holding
+#'   each patient's echo count, for the echo count figure. Ignored, with a
+#'   warning, when `echo` is given, because the count is derived.
 #'
 #' @return An object of class `c("hv_followup_panels", "hv_data")`:
 #' \describe{
@@ -88,8 +100,14 @@
 #'     `n_excluded`.}
 #'   \item{`$meta`}{Named list: `opyrs_col`, `origin_year`, `origin_source`, `study_start`,
 #'     `study_end`, `first_operation`, `close_date`, `close_source`,
-#'     `n_obs`, `n_opyrs_missing` and `n_opyrs_negative`.}
-#'   \item{`$tables`}{`panels`, a named list of [hv_followup()] objects.}
+#'     `n_obs`, `n_opyrs_missing` and `n_opyrs_negative`; with the echo table,
+#'     also `echo_by`, `n_echo_after_event`, `n_echo_after_death`,
+#'     `n_echo_unmatched` and `n_echo_negative`.}
+#'   \item{`$tables`}{`panels`, a named list of [hv_followup()] objects;
+#'     `echo`, one row per patient with an echo (`id`, `opyrs`, `last_echo`,
+#'     `n_echo`, `outcome`); and `echo_points`, every echo kept (`opyrs`,
+#'     `echo_time`, `outcome`). Both are `NULL` without echo input, or with
+#'     `echo` and no `id_col`.}
 #' }
 #'
 #' @seealso [plot.hv_followup_panels()], [hv_followup()]
@@ -127,7 +145,10 @@ hv_followup_panels <- function(data,
                                echo        = NULL,
                                echo_time_col  = NULL,
                                echo_opyrs_col = NULL,
-                               opdate_col     = NULL) {
+                               opdate_col     = NULL,
+                               id_col         = NULL,
+                               echo_by        = NULL,
+                               echo_count_col = NULL) {
   .check_df(data)
   is_name <- function(x) is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
   if (!is_name(opyrs_col)) stop("`opyrs_col` must name one column.", call. = FALSE)
@@ -188,15 +209,48 @@ hv_followup_panels <- function(data,
     }
   }
 
+  has_echo <- !is.null(echo_time_col)
+  long_echo <- has_echo && !is.null(echo)
+  if (!is.null(id_col) && !is_name(id_col)) stop("`id_col` must name one column.", call. = FALSE)
+  if (!is.null(echo_count_col) && !is_name(echo_count_col)) {
+    stop("`echo_count_col` must name one column.", call. = FALSE)
+  }
+  if (!is.null(echo_by)) {
+    if (!has_echo) {
+      stop("`echo_by` needs echo input: set `echo_time_col`, and `echo` for one row per echo.", call. = FALSE)
+    }
+    if (!is_name(echo_by) || !echo_by %in% names(events)) {
+      stop("`echo_by` must name one `events` entry: ", paste(names(events), collapse = ", "), ".", call. = FALSE)
+    }
+    if (long_echo && is.null(id_col)) {
+      stop("`echo_by` with `echo` needs `id_col`, the patient identifier in both, to match each echo to its ",
+           "patient's event.", call. = FALSE)
+    }
+  }
+  if (long_echo && !is.null(echo_count_col)) {
+    warning("`echo_count_col` is ignored with `echo`: the count is derived from the echoes.", call. = FALSE)
+    echo_count_col <- NULL
+  }
+  echo_table_wanted <- has_echo && (!long_echo || !is.null(id_col))
+  if (echo_table_wanted) {
+    taken <- intersect(c(names(panels), names(events)), c("echo", "echo_count", "echo_count_by"))
+    if (length(taken)) {
+      stop(paste(taken, collapse = ", "), " is a name the echo figures use; rename the panel.", call. = FALSE)
+    }
+  }
+
   # Every column named anywhere, checked at once, so three misspellings are
   # reported in one error rather than three.
   status_cols <- unique(c(vapply(panels, `[[`, "", "status"),
                           unlist(lapply(events, `[`, c("event", "death")), use.names = FALSE)))
   time_cols <- unique(c(vapply(panels, `[[`, "", "time"),
                         unlist(lapply(events, `[`, c("time", "death_time")), use.names = FALSE)))
-  unknown <- setdiff(c(opyrs_col, opdate_col, status_cols, time_cols), names(data))
+  unknown <- setdiff(c(opyrs_col, opdate_col, id_col, echo_count_col, status_cols, time_cols), names(data))
   if (length(unknown)) {
     stop("Column(s) not in the data: ", paste(unknown, collapse = ", "), ".", call. = FALSE)
+  }
+  if (long_echo && !is.null(id_col) && !id_col %in% names(echo)) {
+    stop("`id_col` (", id_col, ") is not a column of `echo`.", call. = FALSE)
   }
   not_numeric <- Filter(function(v) !is.numeric(data[[v]]), c(opyrs_col, time_cols))
   if (length(not_numeric)) {
@@ -297,6 +351,17 @@ hv_followup_panels <- function(data,
     rows[[nm]] <- data.frame(panel = nm, type = "event", title = paste(label, collapse = ", "),
                              n_drawn = gf$meta$n_event_patients, n_excluded = gf$meta$n_event_excluded)
   }
+  echo_out <- NULL
+  if (echo_table_wanted) {
+    outcome <- NULL
+    if (!is.null(echo_by)) {
+      e <- events[[echo_by]]
+      label <- if (!is.null(e$label)) e$label else if (length(e$event) == 1L) echo_by else e$event
+      outcome <- .followup_outcome(data, e, label)
+      outcome$death_time <- ifelse(as.logical(data[[e$death]]), as.numeric(data[[e$death_time]]), NA_real_)
+    }
+    echo_out <- .followup_echo_table(data, id_col, opyrs_col, echo, echo_time_col, echo_count_col, outcome)
+  }
   summary <- do.call(rbind, unname(rows))
   rownames(summary) <- NULL
 
@@ -313,9 +378,14 @@ hv_followup_panels <- function(data,
       close_source    = close_source,
       n_obs           = nrow(data),
       n_opyrs_missing = sum(is.na(opyrs)),
-      n_opyrs_negative = n_negative
+      n_opyrs_negative = n_negative,
+      echo_by            = echo_by,
+      n_echo_after_event = echo_out$n_after_event,
+      n_echo_after_death = echo_out$n_after_death,
+      n_echo_unmatched   = echo_out$n_unmatched,
+      n_echo_negative    = echo_out$n_negative
     ),
-    tables   = list(panels = built),
+    tables   = list(panels = built, echo = echo_out$table, echo_points = echo_out$points),
     subclass = "hv_followup_panels"
   )
 }

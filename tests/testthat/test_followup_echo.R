@@ -105,3 +105,53 @@ test_that("a patient whose every echo follows the event is absent and counted", 
   expect_identical(nrow(et$table), 0L)
   expect_identical(et$n_after_event, 2L)
 })
+
+dta <- sample_goodness_followup_data(n = 150, seed = 7)
+dta$id <- seq_len(nrow(dta))
+all_deaths <- list(all = list(status = "dead", time = "iv_dead"))
+ev <- list(ev = list(event = "ev_event", time = "iv_event", death = "deads", death_time = "iv_dead",
+                     label = "Reoperation"))
+long_echo <- data.frame(id = rep(dta$id[1:60], each = 3), iv_opyrs = rep(dta$iv_opyrs[1:60], each = 3),
+                        iv_echo = rep(pmax(dta$iv_dead[1:60], 0.1), each = 3) * c(0.1, 0.5, 0.95))
+
+test_that("echo_by sets each patient's outcome and counts the echoes dropped", {
+  fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, events = ev,
+                           echo = long_echo, echo_time_col = "iv_echo", id_col = "id", echo_by = "ev")
+  expect_identical(fp$meta$echo_by, "ev")
+  expect_true(all(fp$tables$echo$outcome %in% c("No event", "Reoperation", "Death")))
+  # A patient whose event precedes all three echoes loses every one, so 60 is the most.
+  expect_lte(nrow(fp$tables$echo), 60L)
+  expect_gt(nrow(fp$tables$echo), 0L)
+  expect_identical(sum(fp$tables$echo$n_echo) + fp$meta$n_echo_after_event, 180L)
+})
+
+test_that("a long echo without id_col keeps today's ticks and builds no echo table", {
+  e <- data.frame(iv_opyrs = dta$iv_opyrs[1:5], iv_echo = 1)
+  fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, echo = e, echo_time_col = "iv_echo")
+  expect_null(fp$tables$echo)
+  expect_identical(fp$tables$panels$all$meta$n_echo, 5L)
+})
+
+test_that("echo_by must name an events entry, needs echo input, and needs id_col with echo", {
+  expect_error(hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, events = ev,
+                                  echo = long_echo, echo_time_col = "iv_echo", id_col = "id", echo_by = "nope"),
+               "`echo_by` must name one `events` entry: ev")
+  expect_error(hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, events = ev, echo_by = "ev"),
+               "`echo_by` needs echo input")
+  expect_error(hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, events = ev,
+                                  echo = long_echo, echo_time_col = "iv_echo", echo_by = "ev"),
+               "needs `id_col`")
+})
+
+test_that("echo_count_col is ignored with a warning on the long route", {
+  dta$n <- 1L
+  expect_warning(hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, echo = long_echo,
+                                    echo_time_col = "iv_echo", id_col = "id", echo_count_col = "n"),
+                 "`echo_count_col` is ignored")
+})
+
+test_that("a panel may not take a name the echo figures use", {
+  expect_error(hv_followup_panels(dta, origin_year = 1990, panels = list(echo = all_deaths$all),
+                                  echo = long_echo, echo_time_col = "iv_echo", id_col = "id"),
+               "echo is a name the echo figures use")
+})
