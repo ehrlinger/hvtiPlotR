@@ -1948,12 +1948,12 @@ sessionInfo()
     [25] splines_4.6.2           withr_3.0.3             yaml_2.3.12
     [28] otel_0.3.0              gdtools_0.6.0           tools_4.6.2
     [31] officer_0.7.9           uuid_1.2-2              dplyr_1.2.1
-    [34] vctrs_0.7.3             R6_2.6.1                lifecycle_1.0.5
-    [37] ragg_1.5.2              pkgconfig_2.0.3         pillar_1.11.1
+    [34] vctrs_0.7.4             R6_2.6.1                lifecycle_1.0.5
+    [37] ragg_1.6.0              pkgconfig_2.0.3         pillar_1.11.1
     [40] gtable_0.3.6            glue_1.8.1              Rcpp_1.1.2
-    [43] systemfonts_1.3.5       xfun_0.63               rvg_0.4.2
+    [43] systemfonts_1.3.6       xfun_0.63               rvg_0.4.2
     [46] tibble_3.3.1            tidyselect_1.2.1        knitr_1.52
     [49] farver_2.1.2            htmltools_0.5.9         patchwork_1.3.2
     [52] labeling_0.4.3          rmarkdown_2.32          ggalluvial_0.12.6
     [55] compiler_4.6.2          S7_1.0.1                askpass_1.2.1
-    [58] openssl_2.6.0          
+    [58] openssl_3.0.0          

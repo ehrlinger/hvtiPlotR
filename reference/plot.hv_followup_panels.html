@@ -73,7 +73,7 @@ for competing events) and <code>"Death"</code> for an event panel.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'hv_followup_panels'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, alpha <span class="op">=</span> <span class="fl">0.5</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, alpha <span class="op">=</span> <span class="fl">0.5</span>, potential <span class="op">=</span> <span class="cn">FALSE</span>, echo_count <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -89,14 +89,42 @@ for competing events) and <code>"Death"</code> for an event panel.</p>
 readable as a distribution.</p></dd>
 
 
+<dt id="arg-potential">potential<a class="anchor" aria-label="anchor" href="#arg-potential"></a></dt>
+<dd><p><code>TRUE</code> adds one percentage-of-potential-follow-up figure
+per panel, and one for echo, named <code>potential_&lt;panel&gt;</code> and
+<code>potential_echo</code> (alive with no event under <code>echo_by</code>, alive without it); y is shown from 0 to
+100, or to the largest value when one is over 100, which is kept
+in the data. Default <code>FALSE</code>.</p></dd>
+
+
+<dt id="arg-echo-count">echo_count<a class="anchor" aria-label="anchor" href="#arg-echo-count"></a></dt>
+<dd><p>Whether to draw the echo count figure. <code>NULL</code> (default)
+draws it when a count exists; <code>TRUE</code> requires one and stops without it;
+<code>FALSE</code> skips it.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Passed to <code><a href="plot.hv_followup.html">plot.hv_followup()</a></code>, for example <code>diagonal_color</code>.</p></dd>
+<dd><p>Passed to <code><a href="plot.hv_followup.html">plot.hv_followup()</a></code>, for example <code>diagonal_color</code>. The echo
+figure's diagonal reads <code>diagonal_color</code>, <code>diagonal_linetype</code> and
+<code>diagonal_linewidth</code> too.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named list of bare <code>ggplot</code> objects, one per panel, in the order
-of <code>x$data</code>.</p>
+    <p>A named list of bare <code>ggplot</code> objects: one per panel, in the order
+of <code>x$data</code>; then, with echo input, <code>echo</code>, <code>echo_count</code> and
+<code>echo_count_by</code>; then, with <code>potential = TRUE</code>, <code>potential_&lt;panel&gt;</code> and
+<code>potential_echo</code>. With <code>echo_by</code>, the echo triangle maps color to
+<code>outcome</code>: <code>"No event"</code>, the event's label or labels, and <code>"Death"</code>. It
+maps shape to <code>outcome</code> too when there are at most six outcomes, the
+size of ggplot2's default shape palette, and color alone when there are more.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The echo figures (<code>echo</code>, <code>echo_count</code>, <code>echo_count_by</code>) come only when the
+echo table is built: not for a long <code>echo</code> without <code>id_col</code>. <code>echo_count_by</code>
+needs <code>echo_by</code>. A panel with no censored patients with potential
+follow-up gets no <code>potential_&lt;panel&gt;</code> figure.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

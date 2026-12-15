@@ -11,7 +11,7 @@ events) and `"Death"` for an event panel.
 
 ``` r
 # S3 method for class 'hv_followup_panels'
-plot(x, alpha = 0.5, ...)
+plot(x, alpha = 0.5, potential = FALSE, echo_count = NULL, ...)
 ```
 
 ## Arguments
@@ -25,16 +25,44 @@ plot(x, alpha = 0.5, ...)
   Point transparency. Default `0.5`, which keeps a dense cohort readable
   as a distribution.
 
+- potential:
+
+  `TRUE` adds one percentage-of-potential-follow-up figure per panel,
+  and one for echo, named `potential_<panel>` and `potential_echo`
+  (alive with no event under `echo_by`, alive without it); y is shown
+  from 0 to 100, or to the largest value when one is over 100, which is
+  kept in the data. Default `FALSE`.
+
+- echo_count:
+
+  Whether to draw the echo count figure. `NULL` (default) draws it when
+  a count exists; `TRUE` requires one and stops without it; `FALSE`
+  skips it.
+
 - ...:
 
   Passed to
   [`plot.hv_followup()`](https://ehrlinger.github.io/hvtiPlotR/reference/plot.hv_followup.md),
-  for example `diagonal_color`.
+  for example `diagonal_color`. The echo figure's diagonal reads
+  `diagonal_color`, `diagonal_linetype` and `diagonal_linewidth` too.
 
 ## Value
 
-A named list of bare `ggplot` objects, one per panel, in the order of
-`x$data`.
+A named list of bare `ggplot` objects: one per panel, in the order of
+`x$data`; then, with echo input, `echo`, `echo_count` and
+`echo_count_by`; then, with `potential = TRUE`, `potential_<panel>` and
+`potential_echo`. With `echo_by`, the echo triangle maps color to
+`outcome`: `"No event"`, the event's label or labels, and `"Death"`. It
+maps shape to `outcome` too when there are at most six outcomes, the
+size of ggplot2's default shape palette, and color alone when there are
+more.
+
+## Details
+
+The echo figures (`echo`, `echo_count`, `echo_count_by`) come only when
+the echo table is built: not for a long `echo` without `id_col`.
+`echo_count_by` needs `echo_by`. A panel with no censored patients with
+potential follow-up gets no `potential_<panel>` figure.
 
 ## See also
 

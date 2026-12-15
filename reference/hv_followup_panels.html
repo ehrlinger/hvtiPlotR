@@ -76,7 +76,10 @@ Call <code><a href="plot.hv_followup_panels.html">plot.hv_followup_panels()</a><
 <span>  echo <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  echo_time_col <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  echo_opyrs_col <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  opdate_col <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  opdate_col <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  id_col <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  echo_by <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  echo_count_col <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -133,6 +136,30 @@ to draw every echo. See the echo-layer section of <code><a href="hv_followup.htm
 date-time. Optional when <code>origin_year</code> is given, where it checks it;
 required when <code>origin_year</code> is <code>NULL</code>, where it supplies it.</p></dd>
 
+
+<dt id="arg-id-col">id_col<a class="anchor" aria-label="anchor" href="#arg-id-col"></a></dt>
+<dd><p>Name of the patient identifier, the same column in <code>data</code> and
+in <code>echo</code>; it must hold one row per patient in <code>data</code>. Needed with <code>echo</code>
+for the echo follow-up: it matches each echo to its patient. With <code>echo</code>,
+the operation interval is read from <code>data</code> by <code>id_col</code> when <code>echo</code> does
+not carry it. Without <code>id_col</code>, <code>echo</code> draws its ticks as before and
+nothing else.</p></dd>
+
+
+<dt id="arg-echo-by">echo_by<a class="anchor" aria-label="anchor" href="#arg-echo-by"></a></dt>
+<dd><p><code>NULL</code>, or the name of one <code>events</code> entry. Each patient's
+outcome under that entry (no event, the event's label, or death, by the
+entry's own rules) colors the echo figures, and an echo strictly after the
+patient's event is dropped: it measures the new valve. An echo on the
+event day is kept. <code>meta$n_echo_after_event</code> counts those dropped.</p></dd>
+
+
+<dt id="arg-echo-count-col">echo_count_col<a class="anchor" aria-label="anchor" href="#arg-echo-count-col"></a></dt>
+<dd><p>For one echo per patient: the column of <code>data</code> holding
+each patient's echo count, for the echo count figure. Ignored, with a
+warning, when <code>echo</code> is given, because the count is derived. A non-missing
+value must be a finite, nonnegative whole number, or it stops.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -144,10 +171,24 @@ required when <code>origin_year</code> is <code>NULL</code>, where it supplies i
 <dt><code>$meta</code></dt>
 <dd><p>Named list: <code>opyrs_col</code>, <code>origin_year</code>, <code>origin_source</code>, <code>study_start</code>,
 <code>study_end</code>, <code>first_operation</code>, <code>close_date</code>, <code>close_source</code>,
-<code>n_obs</code>, <code>n_opyrs_missing</code> and <code>n_opyrs_negative</code>.</p></dd>
+<code>n_obs</code>, <code>n_opyrs_missing</code>, <code>n_opyrs_negative</code> and <code>n_potential_over</code> (patient-panels
+recording follow-up past the close date); only with the echo table,
+also <code>echo_by</code>, <code>n_echo_after_event</code>, <code>n_echo_after_death</code>,
+<code>n_echo_unmatched</code>, <code>n_echo_opyrs_missing</code> (echoes of patients with no
+<code>opyrs_col</code>) and <code>n_echo_negative</code>.</p></dd>
 
 <dt><code>$tables</code></dt>
-<dd><p><code>panels</code>, a named list of <code><a href="hv_followup.html">hv_followup()</a></code> objects.</p></dd>
+<dd><p><code>panels</code>, a named list of <code><a href="hv_followup.html">hv_followup()</a></code> objects;
+<code>potential</code>, one row per censored patient per panel and for echo (<code>panel</code>, <code>opyrs</code>,
+<code>recorded</code>, <code>potential</code>, <code>percent</code>): alive for a death panel, alive with no event for
+an event panel and, for echo, alive with no event under <code>echo_by</code> and alive without it.
+<code>percent</code> is <code>100 * recorded / potential</code>;
+patients with no potential follow-up (operated on or after the close date) are left out;
+<code>echo</code>, one row per patient with an echo (<code>id</code>, <code>opyrs</code>, <code>last_echo</code>,
+<code>n_echo</code>, <code>outcome</code>; a patient whose <code>echo_by</code> outcome is NA, because the event entry's columns
+are incomplete, stays with outcome NA); and <code>echo_points</code>, every echo kept (<code>opyrs</code>,
+<code>echo_time</code>, <code>outcome</code>). <code>echo</code> and <code>echo_points</code> are present only with
+the echo table, not with no echo input, or with <code>echo</code> and no <code>id_col</code>.</p></dd>
 
 
 </dl></div>
@@ -167,8 +208,11 @@ says which it was.</p>
 <code><a href="hv_followup.html">hv_followup()</a></code> draws its potential-follow-up diagonal from <code>origin_year</code>
 whatever <code>study_start</code> is. It ends at the latest operation in the data.</p>
 <p><strong>The close date</strong> is <code>close_date</code> when given. When <code>NULL</code> it is estimated
-as the latest operation plus follow-up in the data: the date follow-up is
-known to reach, which is not necessarily the date it was closed.
+as the latest operation plus follow-up in the data, rounded up to a whole day so
+it is never before any follow-up: the date follow-up is known to reach, which
+is not necessarily the date it was closed. With echo input, the latest echo
+(its patient's operation plus the echo interval) counts as follow-up too,
+except an echo strictly after the patient's <code>echo_by</code> event.
 <code>meta$close_source</code> says which, so a report can too.</p>
 <p>Every check runs before any panel is built. Every column named anywhere is
 checked at once, and the error lists all that are missing. A panel name is
@@ -177,6 +221,15 @@ also its figure's name, so a name used twice, within <code>panels</code> or acro
 operation years outside 1900 to next year are the wrong-origin mistake,
 which otherwise slides every point along the x-axis without any other
 symptom, and stop.</p>
+<p><strong>Echoes after the event.</strong> With <code>echo_by</code>, an echo strictly after the
+patient's event is left out of the echo triangle and counts, the panels' echo
+ticks and the estimated close date alike: one set of eligible echoes drives
+all of them. It is counted in <code>meta$n_echo_after_event</code>.</p>
+<p><strong>Echoes after death.</strong> An echo after the patient's death cannot be valid, so
+it is kept, warned about once and counted in <code>meta$n_echo_after_death</code>, on
+both echo routes, with or without <code>echo_by</code>. Without <code>echo_by</code>, a patient's
+death time is that of the earliest panel whose <code>status</code> flags a death; with
+it, the <code>death</code> and <code>death_time</code> of the <code>echo_by</code> entry.</p>
 <p><strong>An operation before the origin</strong>, a negative <code>opyrs_col</code>, is drawn where
 it falls, to the left of where the diagonal starts, with a warning, and
 counted in <code>meta$n_opyrs_negative</code>. It usually means the build counted
@@ -204,7 +257,7 @@ window to draw, so that stops.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;hv_followup_panels&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Panels      : all, ev</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Operations  : 1990-01-02 to 2019-10-02 (origin 1990)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Close date  : 2021-08-06 (estimated: the latest operation plus follow-up in the data)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Close date  : 2021-08-07 (estimated: the latest operation plus follow-up in the data)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   N obs       : 300</span>
 <span class="r-in"><span><span class="va">fp</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">close_source</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "estimated: the latest operation plus follow-up in the data"</span>
