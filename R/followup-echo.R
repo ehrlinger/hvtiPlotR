@@ -85,3 +85,52 @@
        n_after_death = as.integer(n_after_death), n_unmatched = as.integer(n_unmatched),
        n_negative = as.integer(n_negative))
 }
+
+# Recorded follow-up over the interval from the operation to the close date,
+# times 100, per censored patient. A death or an event ends follow-up
+# legitimately, so those patients are left out: counting them would score a
+# death at year 2 of a possible 15 as 13% follow-up. The operation date is
+# study_start plus opyrs years of 365.2425 days, the arithmetic hv_followup()
+# draws its diagonal with. A value over 100 is follow-up recorded past the
+# close date; it is kept and counted. The close date is a whole day, so a patient
+# followed to the estimated close reads up to half a day over (100.003%); within
+# one day of the close the value is capped at 100, past it the excess is real.
+.followup_potential <- function(data, opyrs_col, study_start, close, panels, events, echo_table) {
+  year_days <- 365.2425
+  one <- function(panel, opyrs, recorded) {
+    keep <- !is.na(opyrs) & !is.na(recorded)
+    if (!any(keep)) return(NULL)
+    pot <- as.numeric(close - (study_start + opyrs[keep] * year_days)) / year_days
+    rec <- recorded[keep]
+    pct <- 100 * rec / pot
+    within_day <- rec <= pot + 1 / year_days
+    pct[within_day] <- pmin(pct[within_day], 100)
+    data.frame(panel = panel, opyrs = opyrs[keep], recorded = rec, potential = pot, percent = pct)
+  }
+  opyrs <- data[[opyrs_col]]
+  rows <- list()
+  for (nm in names(panels)) {
+    p <- panels[[nm]]
+    alive <- !is.na(data[[p$status]]) & !as.logical(data[[p$status]])
+    rows <- c(rows, list(one(nm, opyrs[alive], as.numeric(data[[p$time]])[alive])))
+  }
+  for (nm in names(events)) {
+    e <- events[[nm]]
+    label <- if (!is.null(e$label)) e$label else if (length(e$event) == 1L) nm else e$event
+    o <- .followup_outcome(data, e, label)
+    free <- !is.na(o$outcome) & o$outcome == "No event"
+    rows <- c(rows, list(one(nm, opyrs[free], as.numeric(data[[e$time[1L]]])[free])))
+  }
+  if (!is.null(echo_table)) {
+    free <- echo_table$outcome %in% c("No event", "All")
+    rows <- c(rows, list(one("echo", echo_table$opyrs[free], echo_table$last_echo[free])))
+  }
+  rows <- rows[!vapply(rows, is.null, logical(1L))]
+  table <- if (length(rows)) {
+    do.call(rbind, rows)
+  } else {
+    data.frame(panel = character(), opyrs = numeric(), recorded = numeric(), potential = numeric(),
+               percent = numeric())
+  }
+  list(table = table, n_over = as.integer(sum(table$percent > 100)))
+}

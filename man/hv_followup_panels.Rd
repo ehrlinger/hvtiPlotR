@@ -78,10 +78,14 @@ An object of class \code{c("hv_followup_panels", "hv_data")}:
 \code{n_excluded}.}
 \item{\verb{$meta}}{Named list: \code{opyrs_col}, \code{origin_year}, \code{origin_source}, \code{study_start},
 \code{study_end}, \code{first_operation}, \code{close_date}, \code{close_source},
-\code{n_obs}, \code{n_opyrs_missing} and \code{n_opyrs_negative}; only with the echo table,
+\code{n_obs}, \code{n_opyrs_missing}, \code{n_opyrs_negative} and \code{n_potential_over} (patient-panels
+recording follow-up past the close date); only with the echo table,
 also \code{echo_by}, \code{n_echo_after_event}, \code{n_echo_after_death},
 \code{n_echo_unmatched} and \code{n_echo_negative}.}
 \item{\verb{$tables}}{\code{panels}, a named list of \code{\link[=hv_followup]{hv_followup()}} objects;
+\code{potential}, one row per censored patient per panel and for echo (\code{panel}, \code{opyrs},
+\code{recorded}, \code{potential}, \code{percent}): alive for a death panel, alive with no event for
+an event panel and, under \code{echo_by}, for echo;
 \code{echo}, one row per patient with an echo (\code{id}, \code{opyrs}, \code{last_echo},
 \code{n_echo}, \code{outcome}); and \code{echo_points}, every echo kept (\code{opyrs},
 \code{echo_time}, \code{outcome}). \code{echo} and \code{echo_points} are present only with

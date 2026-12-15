@@ -156,12 +156,12 @@ test_that("a panel may not take a name the echo figures use", {
                "echo is a name the echo figures use")
 })
 
-test_that("without echo follow-up, meta and tables carry no new names", {
+test_that("without echo follow-up, meta and tables gain only the potential names", {
   fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths)
   expect_identical(names(fp$meta), c("opyrs_col", "origin_year", "origin_source", "study_start", "study_end",
                                      "first_operation", "close_date", "close_source", "n_obs",
-                                     "n_opyrs_missing", "n_opyrs_negative"))
-  expect_identical(names(fp$tables), "panels")
+                                     "n_opyrs_missing", "n_opyrs_negative", "n_potential_over"))
+  expect_identical(names(fp$tables), c("panels", "potential"))
 })
 
 test_that("a non-numeric echo_count_col or per-patient echo interval stops before any panel is built", {
@@ -174,4 +174,48 @@ test_that("a non-numeric echo_count_col or per-patient echo interval stops befor
   d$iv_echo <- "x"
   expect_error(hv_followup_panels(d, origin_year = 1990, panels = all_deaths, echo_time_col = "iv_echo"),
                "Interval column\\(s\\) must be numeric years: iv_echo")
+})
+
+ten_years <- as.numeric(as.Date("2010-01-01") - as.Date("2000-01-01")) / 365.2425
+
+test_that("potential follow-up is recorded over possible, for censored patients only", {
+  d <- data.frame(iv_opyrs = c(0, 0, 0), dead = c(0, 0, 1), iv_dead = c(5, 10, 2))
+  pt <- hvtiPlotR:::.followup_potential(d, "iv_opyrs", as.Date("2000-01-01"), as.Date("2010-01-01"),
+                                        panels = list(all = list(status = "dead", time = "iv_dead")),
+                                        events = list(), echo_table = NULL)
+  expect_identical(nrow(pt$table), 2L)
+  expect_equal(pt$table$percent, 100 * c(5, 10) / ten_years)
+  expect_identical(pt$n_over, 0L)
+})
+
+test_that("a value over 100 is kept and counted", {
+  d <- data.frame(iv_opyrs = 0, dead = 0, iv_dead = 12)
+  pt <- hvtiPlotR:::.followup_potential(d, "iv_opyrs", as.Date("2000-01-01"), as.Date("2010-01-01"),
+                                        panels = list(all = list(status = "dead", time = "iv_dead")),
+                                        events = list(), echo_table = NULL)
+  expect_gt(pt$table$percent, 100)
+  expect_identical(pt$n_over, 1L)
+})
+
+test_that("the echo panel uses the last echo of patients with no event", {
+  et <- data.frame(opyrs = c(0, 0), last_echo = c(5, 1), outcome = c("No event", "Reoperation"))
+  d <- data.frame(iv_opyrs = 0, dead = 0, iv_dead = 10)
+  pt <- hvtiPlotR:::.followup_potential(d, "iv_opyrs", as.Date("2000-01-01"), as.Date("2010-01-01"),
+                                        panels = list(), events = list(), echo_table = et)
+  expect_identical(pt$table$panel, "echo")
+  expect_identical(pt$table$recorded, 5)
+})
+
+test_that("hv_followup_panels() carries the potential table", {
+  fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths, events = ev,
+                           echo = long_echo, echo_time_col = "iv_echo", id_col = "id", echo_by = "ev")
+  expect_identical(unique(fp$tables$potential$panel), c("all", "ev", "echo"))
+  expect_true(all(fp$tables$potential$percent >= 0))
+  expect_identical(fp$meta$n_potential_over, sum(fp$tables$potential$percent > 100))
+})
+
+test_that("follow-up to the estimated close is not read as over 100 by day rounding", {
+  fp <- hv_followup_panels(dta, origin_year = 1990, panels = all_deaths)
+  expect_identical(fp$meta$n_potential_over, 0L)
+  expect_lte(max(fp$tables$potential$percent), 100)
 })

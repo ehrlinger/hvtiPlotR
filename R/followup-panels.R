@@ -100,10 +100,14 @@
 #'     `n_excluded`.}
 #'   \item{`$meta`}{Named list: `opyrs_col`, `origin_year`, `origin_source`, `study_start`,
 #'     `study_end`, `first_operation`, `close_date`, `close_source`,
-#'     `n_obs`, `n_opyrs_missing` and `n_opyrs_negative`; only with the echo table,
+#'     `n_obs`, `n_opyrs_missing`, `n_opyrs_negative` and `n_potential_over` (patient-panels
+#'     recording follow-up past the close date); only with the echo table,
 #'     also `echo_by`, `n_echo_after_event`, `n_echo_after_death`,
 #'     `n_echo_unmatched` and `n_echo_negative`.}
 #'   \item{`$tables`}{`panels`, a named list of [hv_followup()] objects;
+#'     `potential`, one row per censored patient per panel and for echo (`panel`, `opyrs`,
+#'     `recorded`, `potential`, `percent`): alive for a death panel, alive with no event for
+#'     an event panel and, under `echo_by`, for echo;
 #'     `echo`, one row per patient with an echo (`id`, `opyrs`, `last_echo`,
 #'     `n_echo`, `outcome`); and `echo_points`, every echo kept (`opyrs`,
 #'     `echo_time`, `outcome`). `echo` and `echo_points` are present only with
@@ -365,6 +369,11 @@ hv_followup_panels <- function(data,
     }
     echo_out <- .followup_echo_table(data, id_col, opyrs_col, echo, echo_time_col, echo_count_col, outcome)
   }
+  potential <- .followup_potential(data, opyrs_col, study_start, close, panels, events, echo_out$table)
+  if (potential$n_over > 0L) {
+    warning(potential$n_over, " patient-panel(s) record follow-up past the close date (over 100% of potential); ",
+            "they are drawn where they fall and counted in meta$n_potential_over.", call. = FALSE)
+  }
   summary <- do.call(rbind, unname(rows))
   rownames(summary) <- NULL
 
@@ -379,9 +388,10 @@ hv_followup_panels <- function(data,
       close_source    = close_source,
       n_obs           = nrow(data),
       n_opyrs_missing = sum(is.na(opyrs)),
-      n_opyrs_negative = n_negative
+      n_opyrs_negative = n_negative,
+      n_potential_over = potential$n_over
   )
-  tables <- list(panels = built)
+  tables <- list(panels = built, potential = potential$table)
   if (!is.null(echo_out)) {
     meta <- c(meta, list(echo_by = echo_by, n_echo_after_event = echo_out$n_after_event,
                          n_echo_after_death = echo_out$n_after_death, n_echo_unmatched = echo_out$n_unmatched,
