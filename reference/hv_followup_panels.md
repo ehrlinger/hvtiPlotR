@@ -98,6 +98,11 @@ hv_followup_panels(
   entry's own rules) colors the echo figures, and an echo strictly after
   the patient's event is dropped: it measures the new valve. An echo on
   the event day is kept. `meta$n_echo_after_event` counts those dropped.
+  With one echo per patient (no `echo`), only the last echo is known, so
+  a patient whose last echo is after the event is left out of the echo
+  table and figures entirely, though an earlier echo may have preceded
+  the event, and `echo_count_col` still counts every echo, those after
+  the event included.
 
 - echo_count_col:
 
@@ -135,12 +140,12 @@ An object of class `c("hv_followup_panels", "hv_data")`:
   alive with no event under `echo_by` and alive without it. `percent` is
   `100 * recorded / potential`; patients with no potential follow-up
   (operated on or after the close date) are left out; `echo`, one row
-  per patient with an echo (`id`, `opyrs`, `last_echo`, `n_echo`,
-  `outcome`; a patient whose `echo_by` outcome is NA, because the event
-  entry's columns are incomplete, stays with outcome NA); and
-  `echo_points`, every echo kept (`opyrs`, `echo_time`, `outcome`).
-  `echo` and `echo_points` are present only with the echo table, not
-  with no echo input, or with `echo` and no `id_col`.
+  per patient with an echo (`id`, only with `id_col`; `opyrs`,
+  `last_echo`, `n_echo`, `outcome`; a patient whose `echo_by` outcome is
+  NA, because the event entry's columns are incomplete, stays with
+  outcome NA); and `echo_points`, every echo kept (`opyrs`, `echo_time`,
+  `outcome`). `echo` and `echo_points` are present only with the echo
+  table, not with no echo input, or with `echo` and no `id_col`.
 
 ## Details
 
