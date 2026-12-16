@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">hvtiPlotR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.8.28</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.8.29</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,6 +53,13 @@
       <small>Source: <a href="https://github.com/ehrlinger/hvtiPlotR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.8.29" id="hvtiplotr-2829">hvtiPlotR 2.8.29<a class="anchor" aria-label="anchor" href="#hvtiplotr-2829"></a></h2>
+<ul><li><p><code><a href="../reference/hv_followup_panels.html">hv_followup_panels()</a></code> draws echo follow-up. <code>id_col</code> matches each echo to its patient, and the operation interval is read from <code>data</code> when the echo data do not carry it. <code>echo_by</code> names one <code>events</code> entry whose outcome colors the echo figures and drops echoes strictly after the patient’s event (one on the event day is kept), counted in <code>meta$n_echo_after_event</code>. <code>echo_count_col</code> gives the per-patient echo count when echoes come one per patient, and stops on a value that is not a finite, nonnegative whole number. Echoes that match no patient, or belong to a patient with no operation interval, are left out of the echo table and figures with one warning and counted in <code>meta</code>; duplicate patient ids in <code>data</code> stop with an error. An echo after the patient’s death is kept, warned about once and counted in <code>meta$n_echo_after_death</code>, with or without <code>echo_by</code>; without it a death is the earliest death panel that flags the patient. New tables <code>echo</code> and <code>echo_points</code> hold the per-patient last echo and count, and every echo kept.</p></li>
+<li><p><code><a href="../reference/hv_followup_panels.html">hv_followup_panels()</a></code> returns <code>tables$potential</code>, each censored patient’s percentage of potential follow-up per panel (alive for a death panel, alive with no event for an event panel), with <code>meta$n_potential_over</code> counting values above 100 and a warning when there are any. For echo, the censored patients are those alive with no <code>echo_by</code> event, or alive without <code>echo_by</code>. The table and the count are present on every call, so an existing call whose <code>close_date</code> comes before its last follow-up now warns.</p></li>
+<li><p><code><a href="../reference/plot.hv_followup_panels.html">plot.hv_followup_panels()</a></code> adds the echo triangle (last echo against operation date), the echoes-per-patient figure (<code>echo_count</code>, and <code>echo_count_by</code> faceted by outcome under <code>echo_by</code>; the triangle maps shape to outcome only when there are at most six outcomes, color alone beyond that) and, with <code>potential = TRUE</code>, one percentage-of-potential figure per panel and for echo. The panel figures are unchanged and still come first, by panel name.</p></li>
+<li><p>The estimated close date, when <code>close_date</code> is not given, is now rounded up to a whole day rather than to the nearest, so no recorded follow-up falls after it, and with echo input it reaches the latest echo as well, so an echo cannot read over 100% of potential. With <code>echo_by</code>, an echo strictly after the patient’s event is left out of the panels’ ticks and of this estimate too, as it is of the echo table. It can be later than before.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.8.28" id="hvtiplotr-2828">hvtiPlotR 2.8.28<a class="anchor" aria-label="anchor" href="#hvtiplotr-2828"></a></h2>
 <ul><li><p><code><a href="../reference/plot.hv_sankey.html">plot.hv_sankey()</a></code> leaves room right of the last column, so its node labels are no longer cut off at the panel edge (an “n = 114” label read “n = 11” with eight columns). It also drops the y axis: the vertical position is ggsankey’s stacking coordinate, which means nothing to a reader. The axis stays off when a complete theme such as <code><a href="../reference/hvtiPlotR-themes.html">theme_hv_manuscript()</a></code> is added afterwards.</p></li>

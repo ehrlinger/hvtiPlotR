@@ -1,5 +1,51 @@
 # Changelog
 
+## hvtiPlotR 2.8.29
+
+- [`hv_followup_panels()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_followup_panels.md)
+  draws echo follow-up. `id_col` matches each echo to its patient, and
+  the operation interval is read from `data` when the echo data do not
+  carry it. `echo_by` names one `events` entry whose outcome colors the
+  echo figures and drops echoes strictly after the patient’s event (one
+  on the event day is kept), counted in `meta$n_echo_after_event`.
+  `echo_count_col` gives the per-patient echo count when echoes come one
+  per patient, and stops on a value that is not a finite, nonnegative
+  whole number. Echoes that match no patient, or belong to a patient
+  with no operation interval, are left out of the echo table and figures
+  with one warning and counted in `meta`; duplicate patient ids in
+  `data` stop with an error. An echo after the patient’s death is kept,
+  warned about once and counted in `meta$n_echo_after_death`, with or
+  without `echo_by`; without it a death is the earliest death panel that
+  flags the patient. New tables `echo` and `echo_points` hold the
+  per-patient last echo and count, and every echo kept.
+
+- [`hv_followup_panels()`](https://ehrlinger.github.io/hvtiPlotR/reference/hv_followup_panels.md)
+  returns `tables$potential`, each censored patient’s percentage of
+  potential follow-up per panel (alive for a death panel, alive with no
+  event for an event panel), with `meta$n_potential_over` counting
+  values above 100 and a warning when there are any. For echo, the
+  censored patients are those alive with no `echo_by` event, or alive
+  without `echo_by`. The table and the count are present on every call,
+  so an existing call whose `close_date` comes before its last follow-up
+  now warns.
+
+- [`plot.hv_followup_panels()`](https://ehrlinger.github.io/hvtiPlotR/reference/plot.hv_followup_panels.md)
+  adds the echo triangle (last echo against operation date), the
+  echoes-per-patient figure (`echo_count`, and `echo_count_by` faceted
+  by outcome under `echo_by`; the triangle maps shape to outcome only
+  when there are at most six outcomes, color alone beyond that) and,
+  with `potential = TRUE`, one percentage-of-potential figure per panel
+  and for echo. The panel figures are unchanged and still come first, by
+  panel name.
+
+- The estimated close date, when `close_date` is not given, is now
+  rounded up to a whole day rather than to the nearest, so no recorded
+  follow-up falls after it, and with echo input it reaches the latest
+  echo as well, so an echo cannot read over 100% of potential. With
+  `echo_by`, an echo strictly after the patient’s event is left out of
+  the panels’ ticks and of this estimate too, as it is of the echo
+  table. It can be later than before.
+
 ## hvtiPlotR 2.8.28
 
 - [`plot.hv_sankey()`](https://ehrlinger.github.io/hvtiPlotR/reference/plot.hv_sankey.md)

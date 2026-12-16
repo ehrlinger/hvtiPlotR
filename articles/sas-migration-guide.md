@@ -1934,7 +1934,7 @@ sessionInfo()
     [1] stats     graphics  grDevices utils     datasets  methods   base
 
     other attached packages:
-    [1] ggplot2_4.0.5    hvtiPlotR_2.8.28
+    [1] ggplot2_4.0.5    hvtiPlotR_2.8.29
 
     loaded via a namespace (and not attached):
      [1] generics_0.1.4          tidyr_1.3.2             fontLiberation_0.1.0
@@ -1942,7 +1942,7 @@ sessionInfo()
      [7] magrittr_2.0.5          evaluate_1.0.5          grid_4.6.2
     [10] RColorBrewer_1.1-3      fastmap_1.2.0           Matrix_1.7-6
     [13] jsonlite_2.0.0          zip_3.0.2               consort_1.2.4
-    [16] survival_3.8-12         purrr_1.2.2             scales_1.4.0
+    [16] survival_3.8-12         purrr_1.3.0             scales_1.4.0
     [19] fontBitstreamVera_0.1.1 textshaping_1.1.0       cli_3.6.6
     [22] rlang_1.3.0             fontquiver_0.2.1        ggupset_0.4.1
     [25] splines_4.6.2           withr_3.0.3             yaml_2.3.12
