@@ -352,6 +352,17 @@ test_that("per-patient echo_by drops a last echo strictly after the event and co
   expect_identical(et$table$id, 1:2)
 })
 
+test_that("per-patient echo_by: each panel's meta names the caller's echo column, not the internal one", {
+  wide <- transform(outcome_data, last = c(1, 3, NA, NA, NA))
+  fp <- suppressWarnings(hv_followup_panels(wide, origin_year = 1990,
+                                            panels = list(all = list(status = "dead", time = "iv_dead")),
+                                            events = list(reop = reop_entry), echo_time_col = "last",
+                                            id_col = "id", echo_by = "reop"))
+  for (nm in names(fp$tables$panels)) expect_identical(fp$tables$panels[[nm]]$meta$echo_time_col, "last", info = nm)
+  # the ticks still read the filtered copy: patient 2's echo at 3 is after its event at 2
+  expect_identical(fp$tables$panels$all$meta$n_echo, 1L)
+})
+
 test_that("per-patient echo_by counts a last echo after death, and hv_followup_panels warns", {
   wide <- transform(outcome_data, last = c(NA, NA, 3.5, NA, NA))
   expect_warning(et <- hvtiPlotR:::.followup_echo_table(wide, "id", "iv_opyrs", NULL, "last", NULL, oc()),

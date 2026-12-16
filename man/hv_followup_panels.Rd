@@ -66,7 +66,11 @@ nothing else.}
 outcome under that entry (no event, the event's label, or death, by the
 entry's own rules) colors the echo figures, and an echo strictly after the
 patient's event is dropped: it measures the new valve. An echo on the
-event day is kept. \code{meta$n_echo_after_event} counts those dropped.}
+event day is kept. \code{meta$n_echo_after_event} counts those dropped. With
+one echo per patient (no \code{echo}), only the last echo is known, so a patient
+whose last echo is after the event is left out of the echo table and
+figures entirely, though an earlier echo may have preceded the event, and
+\code{echo_count_col} still counts every echo, those after the event included.}
 
 \item{echo_count_col}{For one echo per patient: the column of \code{data} holding
 each patient's echo count, for the echo count figure. Ignored, with a
@@ -92,7 +96,7 @@ also \code{echo_by}, \code{n_echo_after_event}, \code{n_echo_after_death},
 an event panel and, for echo, alive with no event under \code{echo_by} and alive without it.
 \code{percent} is \code{100 * recorded / potential};
 patients with no potential follow-up (operated on or after the close date) are left out;
-\code{echo}, one row per patient with an echo (\code{id}, \code{opyrs}, \code{last_echo},
+\code{echo}, one row per patient with an echo (\code{id}, only with \code{id_col}; \code{opyrs}, \code{last_echo},
 \code{n_echo}, \code{outcome}; a patient whose \code{echo_by} outcome is NA, because the event entry's columns
 are incomplete, stays with outcome NA); and \code{echo_points}, every echo kept (\code{opyrs},
 \code{echo_time}, \code{outcome}). \code{echo} and \code{echo_points} are present only with
