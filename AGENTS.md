@@ -132,6 +132,11 @@ generated house-style artifact skips them. `lint.yaml` deliberately does **not**
 - **`testthat` edition 3**, with snapshots under `tests/testthat/_snaps`. Generate a new
   baseline locally with `devtools::test()` and commit the `.snap`; accept intentional changes
   with `testthat::snapshot_accept()` rather than deleting the file.
+- **A file this package copies into a study for the analyst to edit carries a stamp:** the
+  package, its version and the sha256 of the text copied, as `hvtiRtemplates`' jobs do (`<!--
+  hvtiRtemplates: <template> <version> sha256:<hash> -->`). Keep every text the package has
+  shipped, so an upgrade can find the base an analyst started from. Code called at render
+  time needs no stamp: `renv.lock` and the run record keep the installed commit.
 
 ## Gotchas
 
