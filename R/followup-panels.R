@@ -104,7 +104,11 @@
 #'   outcome under that entry (no event, the event's label, or death, by the
 #'   entry's own rules) colors the echo figures, and an echo strictly after the
 #'   patient's event is dropped: it measures the new valve. An echo on the
-#'   event day is kept. `meta$n_echo_after_event` counts those dropped.
+#'   event day is kept. `meta$n_echo_after_event` counts those dropped. With
+#'   one echo per patient (no `echo`), only the last echo is known, so a patient
+#'   whose last echo is after the event is left out of the echo table and
+#'   figures entirely, though an earlier echo may have preceded the event, and
+#'   `echo_count_col` still counts every echo, those after the event included.
 #' @param echo_count_col For one echo per patient: the column of `data` holding
 #'   each patient's echo count, for the echo count figure. Ignored, with a
 #'   warning, when `echo` is given, because the count is derived. A non-missing
@@ -128,7 +132,7 @@
 #'     an event panel and, for echo, alive with no event under `echo_by` and alive without it.
 #'     `percent` is `100 * recorded / potential`;
 #'     patients with no potential follow-up (operated on or after the close date) are left out;
-#'     `echo`, one row per patient with an echo (`id`, `opyrs`, `last_echo`,
+#'     `echo`, one row per patient with an echo (`id`, only with `id_col`; `opyrs`, `last_echo`,
 #'     `n_echo`, `outcome`; a patient whose `echo_by` outcome is NA, because the event entry's columns
 #'     are incomplete, stays with outcome NA); and `echo_points`, every echo kept (`opyrs`,
 #'     `echo_time`, `outcome`). `echo` and `echo_points` are present only with
@@ -459,6 +463,10 @@ hv_followup_panels <- function(data,
     built[[nm]] <- gf
     rows[[nm]] <- data.frame(panel = nm, type = "event", title = paste(label, collapse = ", "),
                              n_drawn = gf$meta$n_event_patients, n_excluded = gf$meta$n_event_excluded)
+  }
+  # The panels drew from an internal copy of the echo column; their meta names the caller's.
+  if (!identical(echo_col_panels, echo_time_col)) {
+    for (nm in names(built)) built[[nm]]$meta$echo_time_col <- echo_time_col
   }
   echo_out <- NULL
   if (echo_table_wanted) {
