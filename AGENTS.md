@@ -161,6 +161,13 @@ precisely what checks that artifact.
   and commit the `.snap`; accept intentional changes with
   [`testthat::snapshot_accept()`](https://testthat.r-lib.org/reference/snapshot_accept.html)
   rather than deleting the file.
+- **A file this package copies into a study for the analyst to edit
+  carries a stamp:** the package, its version and the sha256 of the text
+  copied, as `hvtiRtemplates`’ jobs do
+  (`<!-- hvtiRtemplates: <template> <version> sha256:<hash> -->`). Keep
+  every text the package has shipped, so an upgrade can find the base an
+  analyst started from. Code called at render time needs no stamp:
+  `renv.lock` and the run record keep the installed commit.
 
 ## Gotchas
 

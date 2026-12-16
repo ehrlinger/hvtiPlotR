@@ -128,6 +128,8 @@
 <strong>Changing a returned object’s class, element names or column names is a breaking change.</strong> This package is the family’s plotting layer; check who consumes the object before altering its shape.</li>
 <li>
 <strong><code>testthat</code> edition 3</strong>, with snapshots under <code>tests/testthat/_snaps</code>. Generate a new baseline locally with <code><a href="https://devtools.r-lib.org/reference/test.html" class="external-link">devtools::test()</a></code> and commit the <code>.snap</code>; accept intentional changes with <code><a href="https://testthat.r-lib.org/reference/snapshot_accept.html" class="external-link">testthat::snapshot_accept()</a></code> rather than deleting the file.</li>
+<li>
+<strong>A file this package copies into a study for the analyst to edit carries a stamp:</strong> the package, its version and the sha256 of the text copied, as <code>hvtiRtemplates</code>’ jobs do (<code>&lt;!-- hvtiRtemplates: &lt;template&gt; &lt;version&gt; sha256:&lt;hash&gt; --&gt;</code>). Keep every text the package has shipped, so an upgrade can find the base an analyst started from. Code called at render time needs no stamp: <code>renv.lock</code> and the run record keep the installed commit.</li>
 </ul></div>
 <div class="section level2">
 <h2 id="gotchas">Gotchas<a class="anchor" aria-label="anchor" href="#gotchas"></a></h2>
